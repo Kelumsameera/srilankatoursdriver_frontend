@@ -52,3 +52,9 @@ Thumbs.db
 # Temporary files
 *.tmp
 *.temp
+
+# Local archives and generated development artifacts
+*.zip
+/.codex-attachments/
+/build_output.txt
+/output.txt
