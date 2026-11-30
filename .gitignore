@@ -53,13 +53,8 @@ Thumbs.db
 *.tmp
 *.temp
 
-# Local cache and archives
-/.cache/
+# Local archives and generated development artifacts
 *.zip
-/_archive/
 /.codex-attachments/
-*.rar
-*.7z
-*.log
 /build_output.txt
 /output.txt
