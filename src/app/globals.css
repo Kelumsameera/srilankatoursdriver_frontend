@@ -2,41 +2,164 @@
 
 /*
  * Design tokens – "luxury Sri Lankan tourism": deep forest greens, tropical green,
- * warm gold and earthy sand. Brand colours from Admin → Branding override
- * --brand-primary / --brand-secondary / --brand-accent at runtime.
+ * warm gold and earthy sand. Admin → Theme overrides the --brand-* and --theme-* variables at runtime
+ * (a <style> block from the [locale] layout).
  */
 :root {
   --brand-primary: #0f3d2e;
   --brand-secondary: #1f7a4d;
   --brand-accent: #c99a3b;
+  /* Darker / lighter greens of the brand (dark bands, hero overlays, footer). Admin → Theme recalculates them from
+     the primary and secondary colours when those change (src/lib/theme.ts); these are the original values. */
+  --brand-darkest: #04170f;
+  --brand-dark: #08261a;
+  --brand-deep: #155239;
+  --brand-bright: #2b9563;
+  /* Site Appearance colours (Admin → Theme, src/lib/theme.ts). Defaults = the original design. */
+  --theme-background: #faf6ec;
+  --theme-surface: #ffffff;
+  --theme-text: #17201b;
+  --theme-muted: #5d6b63;
+  --theme-border: #ece2cf;
+  --theme-success: #15803d;
+  --theme-warning: #b45309;
+  --theme-error: #b91c1c;
+
+  /* Colours that change in dark mode. Light values = the original design. */
+  --tone-heading: #08261a;
+  --tone-brand: var(--brand-primary);
+  --tone-brand-soft: #155239;
+  --tone-gold-ink: #89621c;
+  --tone-earth-700: #6b4f3a;
+  --tone-earth-500: #9a7a5f;
+  --tone-sand-100: #f3ead7;
+  --tone-forest-50: #f1f7f3;
+  --tone-forest-100: #e3efe8;
+  --tone-gold-100: #f8efdc;
+}
+
+/*
+ * Dark mode (Admin → Theme → Mode, visitor toggle in the header). The --theme-* colours come from the theme's dark
+ * palette (the <style> block from the layout); these tones follow them. Dark bands (forest-800/900/950), gold
+ * buttons and photos keep their colours.
+ */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --tone-heading: var(--theme-text);
+  --tone-brand: var(--brand-secondary);
+  --tone-brand-soft: var(--brand-secondary);
+  --tone-gold-ink: var(--brand-accent);
+  --tone-earth-700: var(--theme-muted);
+  --tone-earth-500: var(--theme-muted);
+  --tone-sand-100: color-mix(in oklab, var(--theme-surface) 55%, var(--theme-background));
+  --tone-forest-50: color-mix(in oklab, var(--brand-secondary) 14%, var(--theme-surface));
+  --tone-forest-100: color-mix(in oklab, var(--brand-secondary) 22%, var(--theme-surface));
+  --tone-gold-100: color-mix(in oklab, var(--brand-accent) 16%, var(--theme-surface));
+}
+
+/* dark: utilities for the few places that need their own dark colour (e.g. dark:bg-red-950/40) */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/*
+ * Admin dark mode (sun/moon button in the admin top bar). The admin is built from slate greys, white cards and
+ * light status tints, so dark mode re-points those palette colours instead of changing every component:
+ * the grey scale is inverted, white surfaces become dark panels and tints become dark tints with light text.
+ * The sidebar uses white-based text, so it looks the same in both modes.
+ */
+html[data-site="admin"][data-theme="dark"] {
+  color-scheme: dark;
+  --admin-surface: #121c18;
+  --color-slate-50: #0b1310;
+  --color-slate-100: #18241f;
+  --color-slate-200: #24332c;
+  --color-slate-300: #34463d;
+  --color-slate-400: #6b7f75;
+  --color-slate-500: #8a9b92;
+  --color-slate-600: #a9b8b0;
+  --color-slate-700: #c7d3cc;
+  --color-slate-800: #dfe7e2;
+  --color-slate-900: #eef3f0;
+  --color-slate-950: #f7faf8;
+  --color-emerald-50: #0f2a1f;
+  --color-emerald-700: #6ee7b7;
+  --color-amber-50: #2d2210;
+  --color-amber-200: #5b4318;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-red-50: #2e1414;
+  --color-red-200: #5c2424;
+  --color-red-700: #fca5a5;
+  --color-sky-50: #0c2433;
+  --color-sky-700: #7dd3fc;
+  --color-violet-50: #211a38;
+  --color-violet-700: #c4b5fd;
+}
+html[data-site="admin"][data-theme="dark"] :is(.bg-white, .hover\:bg-white:hover) {
+  background-color: var(--admin-surface);
+}
+html[data-site="admin"][data-theme="dark"] :is(.bg-white\/90, .bg-white\/95, .bg-white\/80) {
+  background-color: rgb(18 28 24 / 0.9);
+}
+html[data-site="admin"][data-theme="dark"] :is(.bg-forest-50, .bg-forest-100) {
+  background-color: #17301f;
+}
+/* Green text links and active tabs: lighter green on dark panels */
+html[data-site="admin"][data-theme="dark"] :is(.text-forest-600, .text-forest-700, .text-forest-800, .hover\:text-forest-700:hover) {
+  color: #6fcf97;
+}
+/* Chart grid lines, empty rings and empty heat-map cells (SVG attributes) */
+html[data-site="admin"][data-theme="dark"] [stroke="#e8e7e1"] {
+  stroke: #24332c;
+}
+html[data-site="admin"][data-theme="dark"] [stroke="#c3c2b7"] {
+  stroke: #34463d;
+}
+html[data-site="admin"][data-theme="dark"] [stroke="#eef0f2"] {
+  stroke: #24332c;
+}
+html[data-site="admin"][data-theme="dark"] [fill="#f1f4f8"] {
+  fill: #18241f;
+}
+html[data-site="admin"][data-theme="dark"] [stroke="#fff"] {
+  stroke: var(--admin-surface);
 }
 
 @theme inline {
   --font-sans: var(--font-travel-sans, "Poppins"), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-travel-display, "Playfair Display"), ui-serif, Georgia, serif;
 
-  --color-forest-950: #04170f;
-  --color-forest-900: #08261a;
+  --color-forest-950: var(--brand-darkest);
+  --color-forest-900: var(--brand-dark);
   --color-forest-800: var(--brand-primary);
-  --color-forest-700: #155239;
+  --color-forest-700: var(--brand-deep);
   --color-forest-600: var(--brand-secondary);
-  --color-forest-500: #2b9563;
-  --color-forest-100: #e3efe8;
-  --color-forest-50: #f1f7f3;
+  --color-forest-500: var(--brand-bright);
+  --color-forest-100: var(--tone-forest-100);
+  --color-forest-50: var(--tone-forest-50);
 
-  --color-gold-600: #89621c;
+  --color-gold-600: var(--tone-gold-ink);
   --color-gold-500: var(--brand-accent);
   --color-gold-400: #dcb76a;
   --color-gold-200: #efdcb1;
-  --color-gold-100: #f8efdc;
+  --color-gold-100: var(--tone-gold-100);
 
-  --color-sand-50: #faf6ec;
-  --color-sand-100: #f3ead7;
-  --color-sand-200: #ece2cf;
-  --color-earth-700: #6b4f3a;
-  --color-earth-500: #9a7a5f;
-  --color-ink: #17201b;
-  --color-muted: #5d6b63;
+  --color-sand-50: var(--theme-background);
+  --color-sand-100: var(--tone-sand-100);
+  --color-sand-200: var(--theme-border);
+  --color-earth-700: var(--tone-earth-700);
+  --color-earth-500: var(--tone-earth-500);
+  --color-ink: var(--theme-text);
+  --color-muted: var(--theme-muted);
+  --color-surface: var(--theme-surface);
+  --color-line: var(--theme-border);
+  --color-success: var(--theme-success);
+  --color-warning: var(--theme-warning);
+  --color-danger: var(--theme-error);
+  /* Semantic text colours (dark-mode aware) and fixed cream text for dark bands */
+  --color-heading: var(--tone-heading);
+  --color-brand: var(--tone-brand);
+  --color-brand-soft: var(--tone-brand-soft);
+  --color-cream: #faf6ec;
   --color-whatsapp: #25d366;
 
   --shadow-soft: 0 10px 40px -12px rgb(8 38 26 / 0.18);
@@ -163,6 +286,15 @@ html[data-site="public"] main section:is(.bg-sand-50, .bg-sand-100, .bg-forest-8
   background: var(--frond-line) no-repeat top right / contain;
   opacity: 0.2;
 }
+/* Dark mode: no paper grain, and the line-drawn fronds are drawn light instead of dark green. */
+html[data-site="public"][data-theme="dark"] body,
+html[data-site="public"][data-theme="dark"] main section:is(.bg-sand-50, .bg-sand-100) {
+  background-image: none;
+}
+html[data-site="public"][data-theme="dark"] main section:is(.bg-sand-50, .bg-sand-100)::before {
+  filter: invert(1);
+  opacity: 0.08;
+}
 
 /* A fixed utility control must never cover a mobile form field or submit action. Form pages already
    provide their own contact actions, so the two floating controls stay out of the small-screen flow. */
@@ -281,6 +413,32 @@ html[data-site="public"] main section:is(.bg-sand-50, .bg-sand-100, .bg-forest-8
   }
 }
 
+/* Tailor-made photo: the wavy edge is cut out of the photo (mask) instead of painted over it,
+   so the section background – paper grain in light mode, plain in dark – shows through and always matches. */
+@utility tailor-photo-mask {
+  --edge: 2.5rem;
+  mask-image: linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 90' preserveAspectRatio='none'%3E%3Cpath opacity='.55' d='M0 0V54C92 44 160 66 250 60s162-34 256-30 168 38 266 36 172-40 270-38 152 32 236 30 110-20 162-18V0Z'/%3E%3Cpath d='M0 0V38C70 30 130 52 214 46s150-30 236-26 150 34 246 32 168-36 262-34 160 30 250 28 120-22 182-20 54 10 50 10V0Z'/%3E%3C/svg%3E");
+  mask-size: 100% calc(100% - var(--edge) + 1px), 100% var(--edge);
+  mask-position: top, bottom;
+  mask-repeat: no-repeat;
+  @variant sm {
+    --edge: 3.5rem;
+  }
+  @variant lg {
+    --edge: 2.5rem;
+    mask-image: linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 800' preserveAspectRatio='none'%3E%3Cpath d='M0 0H38C22 70 46 130 30 200s-30 120-8 200 28 130 8 200-18 140 8 200H0Z'/%3E%3C/svg%3E");
+    mask-size: calc(100% - var(--edge) + 1px) 100%, var(--edge) 100%;
+    mask-position: left, right;
+    &:where([dir="rtl"], [dir="rtl"] *) {
+      mask-image: linear-gradient(#000, #000), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 800' preserveAspectRatio='none'%3E%3Cg transform='translate%2864 0%29 scale%28-1 1%29'%3E%3Cpath d='M0 0H38C22 70 46 130 30 200s-30 120-8 200 28 130 8 200-18 140 8 200H0Z'/%3E%3C/g%3E%3C/svg%3E");
+      mask-position: right, left;
+    }
+  }
+  @variant xl {
+    --edge: 4rem;
+  }
+}
+
 @utility container-page {
   margin-inline: auto;
   width: 100%;
@@ -312,12 +470,12 @@ html[data-site="public"] main section:is(.bg-sand-50, .bg-sand-100, .bg-forest-8
     font-size: 1.6rem;
     line-height: 1.25;
     margin-top: 2em;
-    color: var(--color-forest-900);
+    color: var(--color-heading);
   }
   & h3 {
     font-size: 1.25rem;
     margin-top: 1.6em;
-    color: var(--color-forest-900);
+    color: var(--color-heading);
   }
   & a {
     color: var(--color-forest-600);
@@ -378,31 +536,41 @@ html[data-site="public"] main section:is(.bg-sand-50, .bg-sand-100, .bg-forest-8
   :where(html[data-site="public"] [id]) {
     scroll-margin-top: 6rem;
   }
-
-  /* Tamil and Hindi use an 80px brand row plus a 96px navigation row. */
-  html[data-site="public"]:is([lang="ta"], [lang="hi"]) [id] {
-    scroll-margin-top: 12rem;
-  }
-
-  html[data-site="public"]:is([lang="ta"], [lang="hi"]) .container-page.min-h-svh {
-    padding-top: 13rem;
-  }
-
-  html[data-site="public"]:is([lang="ta"], [lang="hi"]) .page-banner > .container-page {
-    padding-top: 13rem;
-  }
 }
 
-/* Sections rise in with a slight 3D tilt (the bottom edge leans back, then stands up). */
+/* ── Scroll reveals ─────────────────────────────────────────────────────────────────────────────────
+   `data-scroll-reveal` hides an element until ScrollReveal adds `.is-visible`. Only active once
+   `html.motion-ready` is set (JS ran); without JS or with reduced motion everything stays visible.
+   Variants are the attribute value (see RevealVariant in lib/reveal.ts). Knobs:
+     --reveal-delay     stagger before the transition (ms)        --reveal-distance  slide distance
+     --reveal-duration  transition length (ms)                    --reveal-easing    timing function
+   Sections rise in with a slight 3D tilt (the bottom edge leans back, then stands up). */
 html.motion-ready [data-scroll-reveal]:not(.is-visible) {
   opacity: 0;
-  transform: perspective(1600px) translateY(28px) rotateX(5deg);
+  transform: perspective(1600px) translateY(var(--reveal-distance, 28px)) rotateX(5deg);
 }
 
 [data-scroll-reveal] {
+  /* Timing + geometry knobs shared by every variant. */
+  --reveal-delay: 0ms;
+  --reveal-duration: 900ms;
+  --reveal-easing: cubic-bezier(0.22, 1, 0.36, 1);
+  --reveal-distance: 28px;
+  --reveal-scale: 0.94;
+  --reveal-blur: 12px;
+  --reveal-rotate: 8deg;
   transform-origin: 50% 100%;
-  transition: opacity 700ms cubic-bezier(0.22, 1, 0.36, 1), transform 900ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    opacity calc(var(--reveal-duration) * 0.78) var(--reveal-easing),
+    transform var(--reveal-duration) var(--reveal-easing),
+    filter var(--reveal-duration) var(--reveal-easing),
+    clip-path var(--reveal-duration) var(--reveal-easing);
   transition-delay: var(--reveal-delay, 0ms);
+}
+
+/* Opacity + transform are promoted while animating; released once visible. */
+html.motion-ready [data-scroll-reveal]:not(.is-visible) {
+  will-change: opacity, transform;
 }
 
 /* 3-column card grids: a last card alone in its row sits in the middle column instead of on the left. */
@@ -442,11 +610,99 @@ html.motion-ready [data-scroll-reveal="3d"]:not(.is-visible) {
   transition-delay: var(--reveal-delay, 0ms);
 }
 
+/* ── Reveal variants (data-scroll-reveal="…"). Specificity beats the base rise; `.is-visible` resets. ── */
+
+/* Explicit rise + fade. */
+html.motion-ready [data-scroll-reveal="rise"]:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(var(--reveal-distance, 28px));
+}
+/* Opacity only. */
+html.motion-ready [data-scroll-reveal="fade"]:not(.is-visible) {
+  opacity: 0;
+  transform: none;
+}
+/* Slide down from above. */
+html.motion-ready [data-scroll-reveal="drop"]:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(calc(var(--reveal-distance, 28px) * -1));
+}
+/* Slide in from the left. */
+html.motion-ready [data-scroll-reveal="left"]:not(.is-visible) {
+  opacity: 0;
+  transform: translateX(calc(var(--reveal-distance, 28px) * -1));
+}
+/* Slide in from the right. */
+html.motion-ready [data-scroll-reveal="right"]:not(.is-visible) {
+  opacity: 0;
+  transform: translateX(var(--reveal-distance, 28px));
+}
+/* Grow from 94%. */
+html.motion-ready [data-scroll-reveal="scale"]:not(.is-visible) {
+  opacity: 0;
+  transform: scale(var(--reveal-scale, 0.94));
+}
+/* Shrink from 106% into place. */
+html.motion-ready [data-scroll-reveal="zoom"]:not(.is-visible) {
+  opacity: 0;
+  transform: scale(1.06);
+}
+/* Un-blur + slide up. */
+html.motion-ready [data-scroll-reveal="blur"]:not(.is-visible) {
+  opacity: 0;
+  transform: translateY(calc(var(--reveal-distance, 28px) * 0.5));
+  filter: blur(var(--reveal-blur, 12px));
+}
+/* 3D flip in on the Y axis. */
+html.motion-ready [data-scroll-reveal="flip"]:not(.is-visible) {
+  opacity: 0;
+  transform: perspective(1200px) rotateY(var(--reveal-rotate, 8deg)) translateY(calc(var(--reveal-distance, 28px) * 0.5));
+  transform-origin: 50% 50%;
+}
+/* Small 3D swing in. */
+html.motion-ready [data-scroll-reveal="swing"]:not(.is-visible) {
+  opacity: 0;
+  transform: perspective(1200px) rotate(var(--reveal-rotate, 8deg)) scale(var(--reveal-scale, 0.94));
+}
+/* Wipe in from the inline-start edge. */
+html.motion-ready [data-scroll-reveal="clip"]:not(.is-visible) {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 100% 0 0);
+}
+html[dir="rtl"].motion-ready [data-scroll-reveal="clip"]:not(.is-visible),
+[dir="rtl"].motion-ready [data-scroll-reveal="clip"]:not(.is-visible) {
+  clip-path: inset(0 0 0 100%);
+}
+/* Wipe in from the bottom (line / section reveal). */
+html.motion-ready [data-scroll-reveal="mask"]:not(.is-visible) {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 0 100% 0);
+}
+
+[data-scroll-reveal="clip"],
+[data-scroll-reveal="mask"] {
+  /* Clip-wipe variants don't fade; keep them crisp. */
+  transition:
+    transform var(--reveal-duration) var(--reveal-easing),
+    clip-path var(--reveal-duration) var(--reveal-easing);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+/* Animate `inset(...)` → `inset(0)`, never → `none`, so the wipe actually transitions. */
+[data-scroll-reveal="clip"].is-visible,
+[data-scroll-reveal="mask"].is-visible {
+  clip-path: inset(0 0 0 0);
+}
+
 [data-scroll-reveal].is-visible {
   opacity: 1;
   /* "none", not translateY(0): any transform creates a stacking context, which would stop decorative foliage from
      reaching over the edge into the next section. */
   transform: none;
+  filter: none;
+  clip-path: none;
+  will-change: auto;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -454,7 +710,10 @@ html.motion-ready [data-scroll-reveal="3d"]:not(.is-visible) {
   html.motion-ready [data-scroll-reveal]:not(.is-visible) {
     opacity: 1;
     transform: none;
+    filter: none;
+    clip-path: none;
     transition: none;
+    will-change: auto;
   }
 }
 
@@ -490,4 +749,192 @@ html.motion-ready [data-scroll-reveal="3d"]:not(.is-visible) {
   .dest-card:focus-within {
     transform: none;
   }
+}
+
+/* Christmas bells beside the header logo (components/site/ChristmasBells.tsx) */
+@keyframes bell-swing {
+  0%, 100% { transform: rotate(8deg); }
+  50% { transform: rotate(-8deg); }
+}
+.bell-swing {
+  transform-origin: 50% 12px;
+  animation: bell-swing 2.4s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bell-swing { animation: none; }
+}
+
+/* Hanging Christmas balls on the homepage (components/site/ChristmasOrnaments.tsx) */
+@keyframes ornament-sway {
+  0%, 100% { transform: rotate(4deg); }
+  50% { transform: rotate(-4deg); }
+}
+.ornament-sway {
+  transform-origin: 50% 0;
+  animation: ornament-sway 3.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ornament-sway { animation: none; }
+}
+
+/* ───────────── Christmas (Admin → Theme → snow animation; html[data-festive]) ───────────── */
+
+/* Holly next to section headings, pops in when the section is lit */
+html[data-festive] [data-section]:not([data-section="hero"]) h2::after {
+  content: "";
+  display: inline-block;
+  width: 1.1em;
+  height: 0.8em;
+  margin-inline-start: 0.35em;
+  vertical-align: middle;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 30'%3E%3Cpath d='M22 16 q-10 -10 -20 -4 q5 1 4 5 q5 -2 6 3 q4 -4 10 -4z' fill='%231d6b3a'/%3E%3Cpath d='M22 16 q10 -10 20 -4 q-5 1 -4 5 q-5 -2 -6 3 q-4 -4 -10 -4z' fill='%2315803d'/%3E%3Ccircle cx='18' cy='14' r='3.4' fill='%23b91c1c'/%3E%3Ccircle cx='25' cy='13' r='3.4' fill='%23dc2626'/%3E%3Ccircle cx='21.5' cy='19' r='3.4' fill='%23ef4444'/%3E%3C/svg%3E") center / contain no-repeat;
+  transform: scale(0) rotate(-40deg);
+  transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s;
+}
+html[data-festive] [data-section][data-lit] h2::after {
+  transform: scale(1) rotate(0);
+}
+
+/* Santa's sleigh (ChristmasScrollDecor) */
+.xmas-sleigh {
+  transform: translateX(-460px);
+  animation: xmas-fly 7s linear forwards;
+}
+@keyframes xmas-fly {
+  0% { transform: translate(-460px, 40px) rotate(-4deg); }
+  50% { transform: translate(50vw, -20px) rotate(2deg); }
+  100% { transform: translate(calc(100vw + 40px), 10px) rotate(-3deg); }
+}
+
+/* Gift box (ChristmasScrollDecor) */
+.xmas-gift {
+  opacity: 0;
+  transform: translateY(30px) scale(0.6);
+  transition: opacity 0.4s, transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.xmas-gift.is-open {
+  opacity: 1;
+  transform: none;
+}
+.xmas-gift-lid,
+.xmas-gift-sparkles {
+  transform-box: fill-box;
+  transition: transform 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s, opacity 0.4s 0.5s;
+}
+.xmas-gift-lid { transform-origin: 0 100%; }
+.xmas-gift-sparkles { opacity: 0; transform-origin: center; transform: scale(0.3); }
+.xmas-gift.is-open .xmas-gift-lid { transform: translate(-6px, -14px) rotate(-22deg); }
+.xmas-gift.is-open .xmas-gift-sparkles { opacity: 1; transform: scale(1); }
+
+/* Footer scene (ChristmasFooterScene) */
+.xmas-star { animation: xmas-twinkle 1.8s ease-in-out infinite alternate; }
+.xmas-bulb { animation: xmas-twinkle 0.9s ease-in-out infinite alternate; }
+.xmas-sky-sleigh {
+  pointer-events: none;
+  animation: xmas-sky-fly 32s linear infinite;
+  animation-delay: -10s;
+  filter: saturate(0.72) drop-shadow(0 1px 3px rgb(190 211 235 / 0.18));
+}
+@keyframes xmas-sky-fly {
+  0% { transform: translate(-440px, 30px) rotate(-6deg); }
+  25% { transform: translate(22vw, -6px) rotate(-2deg); }
+  50% { transform: translate(50vw, 8px) rotate(2deg); }
+  75% { transform: translate(76vw, -10px) rotate(-3deg); }
+  100% { transform: translate(calc(100vw + 40px), -30px) rotate(-6deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xmas-star, .xmas-bulb, .xmas-sky-sleigh {
+    animation: none !important;
+  }
+  html[data-festive] [data-section] h2::after { transition: none; }
+  .xmas-sky-sleigh { transform: translate(55vw, 0); }
+}
+
+/* Safety net: decorations must never make the page wider than the screen (mobile crop). clip keeps sticky working. */
+html[data-festive],
+html[data-festive] body {
+  overflow-x: clip;
+}
+
+/* Galloping reindeer legs (ChristmasSleigh): each leg pivots at its hip (top of the leg) */
+.xmas-leg-front,
+.xmas-leg-back {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+  animation: xmas-gallop-front 0.55s ease-in-out infinite;
+}
+.xmas-leg-back { animation-name: xmas-gallop-back; }
+@keyframes xmas-gallop-front {
+  0%, 100% { transform: rotate(-55deg); }
+  50% { transform: rotate(25deg); }
+}
+@keyframes xmas-gallop-back {
+  0%, 100% { transform: rotate(45deg); }
+  50% { transform: rotate(-30deg); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-leg-front { animation: none; transform: rotate(-40deg); }
+  .xmas-leg-back { animation: none; transform: rotate(35deg); }
+}
+
+/* The landscape stays still; four registered poses animate the harnessed team. */
+.xmas-footer-flight {
+  pointer-events: none;
+  animation: xmas-footer-crossing 28s linear infinite;
+  animation-delay: -7s;
+  will-change: transform;
+}
+.xmas-svg-team-still { display: none; }
+@keyframes xmas-footer-crossing {
+  from { transform: translateX(-320px); }
+  to { transform: translateX(calc(100vw + 20px)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .xmas-footer-flight { animation: none; transform: translateX(12vw); will-change: auto; }
+  .xmas-svg-team-motion { display: none; }
+  .xmas-svg-team-still { display: block; }
+}
+
+/* -- Scroll progress (components/ui/ScrollProgress.tsx) -------------------------------------------
+   --scroll-progress (0 ? 1) is written by JS on <html> for the whole page, on the bar, and on any
+   [data-scroll-progress] element for its own travel through the viewport. Fixed bar pinned to the top. */
+.scroll-progress {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  z-index: 60;
+  height: 3px;
+  pointer-events: none;
+  background: transparent;
+  /* Keep the bar visually on top of the sticky header's bottom edge. */
+}
+.scroll-progress-bar {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform: scaleX(var(--scroll-progress, 0));
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, var(--brand-accent, #c9a227), var(--color-gold-500, #d8b24a));
+  will-change: transform;
+}
+[dir="rtl"] .scroll-progress-bar {
+  transform-origin: 100% 50%;
+}
+
+/* Scroll-linked helpers: applied only when motion is welcome. --scroll-progress comes from ScrollProgress. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-scroll-progress] {
+    --scroll-progress: 0;
+  }
+  /* Fade a fixed/sticky element in as the page scrolls. */
+  .scroll-fade-in { opacity: var(--scroll-progress, 1); }
+  /* Grow/shrink an element with scroll. */
+  .scroll-scale { scale: calc(0.9 + 0.1 * var(--scroll-progress, 1)); }
+  /* Parallax a decorative element against the scroll. */
+  .scroll-shift-y { translate: 0 calc((0.5 - var(--scroll-progress, 0.5)) * var(--scroll-shift, 40px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-progress { display: none; }
 }

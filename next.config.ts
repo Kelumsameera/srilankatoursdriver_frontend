@@ -24,17 +24,19 @@ const apiOrigin = (() => {
 const isDev = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
   "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://accounts.google.com/gsi/client`,
-  "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style",
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://accounts.google.com/gsi/client https://www.jscache.com https://www.tripadvisor.com https://static.tacdn.com`,
+  // fonts.googleapis.com: Google Fonts chosen in Admin → Theme (allow-list in src/lib/theme.ts).
+  // jscache.com / tripadvisor.com / static.tacdn.com: the TripAdvisor "Write a review" widget.
+  "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com https://static.tacdn.com",
   // CMS content may reference images on any HTTPS host (Markdown, older media records).
   "img-src 'self' data: blob: https:",
   "media-src 'self' blob: https://res.cloudinary.com",
-  "font-src 'self' data:",
+  "font-src 'self' data: https://fonts.gstatic.com",
   `connect-src 'self' ${apiOrigin} https://accounts.google.com/gsi/`,
   "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.instagram.com https://www.tiktok.com https://www.google.com https://maps.google.com https://www.openstreetmap.org https://accounts.google.com/gsi/",
   "object-src 'none'",
   "base-uri 'self'",
-  "form-action 'self'",
+  "form-action 'self' https://www.tripadvisor.com",
   "frame-ancestors 'self'",
 ].join("; ");
 
@@ -51,9 +53,10 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  devIndicators: { position: "bottom-right" },
   poweredByHeader: false,
-  // The production build type-checks only app code: scripts/ and tests/ import from ../backend,
-  // which is not present when the frontend is deployed on its own (Vercel).
+  experimental: { agentUpgrade: "security" },
+  // The production build type-checks only app code (not scripts/).
   typescript: { tsconfigPath: "tsconfig.build.json" },
   images: {
     // All CMS images live on Cloudinary; the loader requests correctly sized, auto-format variants.
@@ -88,6 +91,9 @@ const nextConfig: NextConfig = {
     return [
       { source: "/destination/:slug", destination: "/destinations/:slug", permanent: true },
       { source: "/:locale(en|si|ta|de|fr|es|it|zh|ja|ko|ru|ar|hi|pt)/destination/:slug", destination: "/:locale/destinations/:slug", permanent: true },
+      // The vehicles pages were replaced by the offers page
+      { source: "/vehicles/:slug*", destination: "/offers", permanent: true },
+      { source: "/:locale(en|si|ta|de|fr|es|it|zh|ja|ko|ru|ar|hi|pt)/vehicles/:slug*", destination: "/:locale/offers", permanent: true },
     ];
   },
   async rewrites() {

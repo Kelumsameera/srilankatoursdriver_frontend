@@ -34,13 +34,13 @@ export default async function FaqsPage({ params }: Props) {
   return (
     <>
       {faqs.length > 0 && <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(schema)} />}
-      {data && hasActiveHero(data.sections) ? <PageRenderer sections={data.sections} settings={settings} part="hero" /> : <PageHero title={data?.page.title ?? ""} subtitle={data?.page.subtitle} image={data?.page.heroImage} />}
+      {data && hasActiveHero(data.sections) ? <PageRenderer sections={data.sections} settings={settings} part="hero" /> : <PageHero title={data?.page.title ?? ""} subtitle={data?.page.subtitle} image={data?.page.heroImage} videos={data?.page.heroVideos} />}
       <section className="py-14 sm:py-20">
         <div className="container-page max-w-3xl space-y-12">
           {faqs.length === 0 && <EmptyState text={t("noResults")} />}
           {Object.entries(groups).map(([category, items]) => (
             <div key={category || "general"}>
-              {category && Object.keys(groups).length > 1 && <h2 className="mb-5 text-2xl text-forest-900">{category}</h2>}
+              {category && Object.keys(groups).length > 1 && <h2 className="mb-5 text-2xl text-heading">{category}</h2>}
               <FaqList items={items} />
             </div>
           ))}

@@ -107,6 +107,19 @@ function categoryResource(kind: string, title: string, folder: MediaFolder): Adm
           { name: "order", label: "Order", type: "number" },
           { name: "enabled", label: "Enabled", type: "switch" },
           { name: "image", label: "Image", type: "media", folder },
+          ...(kind === "tour"
+            ? [
+                {
+                  name: "heroVideo",
+                  label: "Season hero video",
+                  type: "media",
+                  accept: "video",
+                  folder: "hero",
+                  span: 2,
+                  hint: "Down South Tours / East Coast Tours only: plays behind the Tours page header while this category is in season (Down South Nov–Jun, East Coast Jul–Oct).",
+                } satisfies FieldDef,
+              ]
+            : []),
         ],
       },
     ],
@@ -152,6 +165,19 @@ export const RESOURCES: Record<string, AdminResource> = {
           { name: "price", label: "Price (from)", type: "number", min: 0, nullable: true, hint: "leave empty for 'price on request'" },
           { name: "currency", label: "Currency", type: "text" },
           { name: "priceNote", label: "Price note", type: "text", span: 2, placeholder: "per person sharing" },
+          {
+            name: "groupPrices",
+            label: "Package prices by people and vehicle",
+            type: "objectList",
+            itemTitle: "persons",
+            addLabel: "Add price variation",
+            hint: "Formula: total = saved price matching this tour package + traveller count + vehicle. Per person = total ÷ travellers. Add a row for each combination; prices cover the entire package, not each day. No matching row means price on request.",
+            fields: [
+              { name: "persons", label: "Travellers", type: "number", min: 1, required: true },
+              { name: "price", label: "Price (whole group)", type: "number", min: 0, required: true },
+              { name: "vehicle", label: "Vehicle", type: "text", placeholder: "Sedan car" },
+            ],
+          },
           { name: "startLocation", label: "Start location", type: "text" },
           { name: "endLocation", label: "End location", type: "text" },
           { name: "tourType", label: "Tour type", type: "text" },
@@ -317,6 +343,7 @@ export const RESOURCES: Record<string, AdminResource> = {
           category("excursion"),
           { name: "destination", label: "Destination", type: "relation", endpoint: "/admin/destinations", labelKey: "name" },
           { name: "location", label: "Location", type: "text" },
+          { name: "coordinates", label: "Map location", type: "group", mapPicker: true, span: 2, hint: "Pin on the Sri Lanka map of the excursion page, e.g. Kandy 7.2906 / 80.6337. Leave both empty to hide the map.", fields: [{ name: "lat", label: "Latitude (5.5 – 10)", type: "number", min: SRI_LANKA_BOUNDS.lat[0], max: SRI_LANKA_BOUNDS.lat[1], nullable: true }, { name: "lng", label: "Longitude (79 – 82.5)", type: "number", min: SRI_LANKA_BOUNDS.lng[0], max: SRI_LANKA_BOUNDS.lng[1], nullable: true }] },
           { name: "duration", label: "Duration", type: "text", placeholder: "Half day" },
           { name: "price", label: "Price (from)", type: "number", min: 0, nullable: true },
           { name: "currency", label: "Currency", type: "text" },
@@ -676,6 +703,33 @@ export const RESOURCES: Record<string, AdminResource> = {
     ],
   },
 
+  // Facts the AI travel assistant may quote. Published FAQs are used too.
+  "chat-knowledge": {
+    key: "chat-knowledge",
+    title: "AI Knowledge",
+    singular: "Knowledge entry",
+    description: "Company facts the AI travel assistant may quote (policies, pick-up, payments). Only published entries are used. Never put prices here – they come from each tour's price list.",
+    endpoint: "/admin/chat-knowledge",
+    permission: "faqs",
+    titleKey: "title",
+    statusField: "status",
+    statusOptions: ["draft", "published", "archived"],
+    reorderable: true,
+    duplicable: true,
+    columns: [{ key: "title", label: "Title" }, { key: "order", label: "Order", kind: "number" }, { key: "status", label: "Status", kind: "status" }],
+    defaults: { status: "published" },
+    sections: [
+      {
+        title: "Knowledge",
+        fields: [
+          { name: "title", label: "Title", type: "text", required: true, span: 2 },
+          { name: "content", label: "Text", type: "textarea", required: true, span: 2, hint: "Up to 4000 characters, plain text" },
+        ],
+      },
+      { title: "Publishing", fields: publishing() },
+    ],
+  },
+
   navigation: {
     key: "navigation",
     title: "Navbar",
@@ -753,4 +807,9 @@ RESOURCES.testimonials = {
   description: "Featured reviews shown as testimonials on the homepage.",
   fixedQuery: { featured: "true" },
   fixedValues: { featured: true },
+};
+RESOURCES.drivers = {
+  key: "drivers", title: "Drivers", singular: "Driver", endpoint: "/admin/drivers", permission: "bookings", titleKey: "name",
+  columns: [{ key: "name", label: "Name" }, { key: "phone", label: "Phone" }, { key: "active", label: "Active", kind: "bool" }],
+  defaults: { active: true }, sections: [{ title: "Driver details", fields: [{ name: "name", label: "Name", type: "text", required: true }, { name: "phone", label: "Phone", type: "text" }, { name: "whatsapp", label: "WhatsApp", type: "text" }, { name: "languages", label: "Languages", type: "tags" }, { name: "licenseNumber", label: "License number", type: "text" }, { name: "photo", label: "Photo", type: "media", folder: "general" }, { name: "active", label: "Active", type: "switch" }] }],
 };

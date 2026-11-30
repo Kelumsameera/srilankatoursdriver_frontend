@@ -9,8 +9,13 @@ import { PageRenderer, hasActiveHero } from "@/components/sections/PageRenderer"
 
 type Props = { params: Promise<{ locale: string; slug: string }> };
 
+/** No paths at build time: each one is rendered on its first visit, then cached and revalidated (ISR). */
+export function generateStaticParams() {
+  return [];
+}
+
 // System pages have their own routes; only custom CMS pages (privacy-policy, about-us …) render here.
-const SYSTEM = new Set(["home", "about", "tours", "destinations", "excursions", "vehicles", "tailor-made-tours", "gallery", "blog", "reviews", "contact", "booking", "faqs"]);
+const SYSTEM = new Set(["home", "about", "tours", "destinations", "excursions", "vehicles", "tailor-made-tours", "gallery", "blog", "reviews", "contact", "booking", "faqs", "offers"]);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale, slug } = await params;
@@ -28,7 +33,7 @@ export default async function CmsPage({ params }: Props) {
   if (!data) notFound();
   return (
     <>
-      {data && hasActiveHero(data.sections) ? <PageRenderer sections={data.sections} settings={settings} part="hero" /> : <PageHero title={data.page.title} subtitle={data.page.subtitle} image={data.page.heroImage} />}
+      {data && hasActiveHero(data.sections) ? <PageRenderer sections={data.sections} settings={settings} part="hero" /> : <PageHero title={data.page.title} subtitle={data.page.subtitle} image={data.page.heroImage} videos={data.page.heroVideos} />}
       {data.page.content && (
         <section className="py-14 sm:py-20">
           <div className="container-page max-w-3xl">

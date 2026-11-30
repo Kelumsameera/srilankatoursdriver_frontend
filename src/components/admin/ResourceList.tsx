@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { ArrowDown, ArrowUp, Copy, ExternalLink, Eye, EyeOff, FileSearch, Languages, Pencil, Plus, Search, Star, Trash2 } from "lucide-react";
+import { DataTable } from "./DataTable";
 import { api, errorMessage, qs } from "@/lib/admin/api";
 import { useAuth } from "@/lib/admin/auth";
 import { cn, formatDate } from "@/lib/utils";
 import type { AdminResource, Column } from "@/features/admin/resources";
-import { Button, ConfirmDialog, Empty, ErrorBlock, Input, LoadingBlock, PageHeader, PaginationBar, Select, StatusBadge } from "./ui";
+import { Button, ConfirmDialog, Empty, ErrorBlock, Input, PageHeader, PaginationBar, Select, StatusBadge, TableSkeleton } from "./ui";
 
 type Row = Record<string, unknown> & { _id: string };
 
@@ -46,23 +48,30 @@ function Cell({ col, row }: { col: Column; row: Row }) {
   }
 }
 
+/** Columns the API can sort by: plain top-level fields (not images, linked categories or counts). */
+const isSortable = (c: Column) => !c.key.includes(".") && !["image", "category", "count"].includes(c.kind ?? "text");
+
 /** Search / filter / sort / paginate / publish / feature / duplicate / reorder / delete – for any CMS resource. */
 export function ResourceList({ resource }: { resource: AdminResource }) {
+  const params = useSearchParams();
   const qc = useQueryClient();
   const { can } = useAuth();
   const [page, setPage] = useState(1);
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("");
+  const [status, setStatus] = useState(params.get("status") ?? "");
   const [filters, setFilters] = useState<Record<string, string>>({});
+  // "" = the resource's default order, "title" = A→Z, "-title" = Z→A
+  const [sort, setSort] = useState("");
   const [deleting, setDeleting] = useState<Row | null>(null);
+  const [publishing, setPublishing] = useState<Row[]>([]);
   const p = resource.permission;
   const base = `/admin/content/${resource.key}`;
 
-  const queryKey = ["list", resource.key, page, search, status, filters];
+  const queryKey = ["list", resource.key, page, search, status, filters, sort];
   const { data, isLoading, error, refetch } = useQuery({
     queryKey,
     queryFn: () =>
-      api.get<Row[]>(`${resource.endpoint}${qs({ page, limit: 25, search, ...(resource.statusField === "status" ? { status } : {}), ...filters, ...resource.fixedQuery })}`),
+      api.get<Row[]>(`${resource.endpoint}${qs({ page, limit: 25, search, sort, ...(resource.statusField === "status" ? { status } : {}), ...filters, ...resource.fixedQuery })}`),
   });
   const rows = data?.data ?? [];
   const invalidate = () => qc.invalidateQueries({ queryKey: ["list", resource.key] });
@@ -112,9 +121,9 @@ export function ResourceList({ resource }: { resource: AdminResource }) {
           )
         }
       />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="relative min-w-56 flex-1">
-          <Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <Input
             className="ps-9"
             placeholder={`Search ${resource.title.toLowerCase()}…`}
@@ -157,45 +166,21 @@ export function ResourceList({ resource }: { resource: AdminResource }) {
             ))}
           </Select>
         ))}
+        {(search || status || Object.values(filters).some(Boolean)) && <Button variant="ghost" onClick={() => { setSearch(""); setStatus(""); setFilters({}); setPage(1); }}>Clear filters</Button>}
       </div>
 
       {isLoading ? (
-        <LoadingBlock />
+        <TableSkeleton columns={resource.columns.length + 1} />
       ) : error ? (
         <ErrorBlock message={errorMessage(error)} onRetry={() => refetch()} />
       ) : rows.length === 0 ? (
         <Empty>{search || status || Object.values(filters).some(Boolean) ? `No ${resource.title.toLowerCase()} match these filters.` : `No ${resource.title.toLowerCase()} yet.`}</Empty>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="resource-table">
-              <thead className="bg-slate-50 text-start text-xs uppercase tracking-wide text-slate-500">
-                <tr>
-                  {resource.columns.map((c) => (
-                    <th key={c.key} className="px-4 py-3 text-start font-semibold">
-                      {c.label}
-                    </th>
-                  ))}
-                  <th className="px-4 py-3 text-end font-semibold">Actions</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {rows.map((row, i) => (
-                  <tr key={row._id} className="hover:bg-slate-50/60">
-                    {resource.columns.map((c, ci) => (
-                      <td key={c.key} className="px-4 py-2.5 align-middle">
-                        {ci === (resource.columns[0].kind === "image" ? 1 : 0) ? (
-                          <Link href={`${base}/${row._id}`} className="font-medium text-slate-900 hover:text-forest-700">
-                            <Cell col={c} row={row} />
-                          </Link>
-                        ) : (
-                          <Cell col={c} row={row} />
-                        )}
-                      </td>
-                    ))}
-                    <td className="px-4 py-2">
-                      <div className="flex items-center justify-end gap-0.5">
-                        {resource.reorderable && can(`${p}:update`) && !search && (
+        <div>
+          <label className="mb-3 block text-sm">Sort by <Select className="mt-1 max-w-xs" value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }}><option value="">Default order</option>{resource.columns.filter(isSortable).flatMap((column) => [<option key={column.key} value={column.key}>{column.label}: ascending</option>, <option key={'-' + column.key} value={'-' + column.key}>{column.label}: descending</option>])}</Select></label>
+          <DataTable rows={rows} columns={resource.columns.map((col) => ({ key: col.key, label: col.label || (col.kind === "image" ? "Image" : col.key), render: (row: Row) => col.key === resource.titleKey ? <Link href={base + '/' + row._id} className="font-medium text-forest-700"><Cell col={col} row={row} /></Link> : <Cell col={col} row={row} /> }))} actions={(row) => { const i = rows.indexOf(row); return (
+                      <div className="flex flex-wrap items-center justify-end gap-0.5">
+                        {resource.reorderable && can(`${p}:update`) && !search && !sort && (
                           <>
                             <Button variant="ghost" size="sm" onClick={() => move(i, -1)} disabled={i === 0} aria-label="Move up">
                               <ArrowUp className="h-3.5 w-3.5" />
@@ -276,16 +261,26 @@ export function ResourceList({ resource }: { resource: AdminResource }) {
                           </Button>
                         )}
                       </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          ); }} bulkActions={resource.statusField === 'status' && can(p + ':update') ? [{ label: 'Publish selected', run: async (selected) => { setPublishing(selected); } }] : []} />
           {data?.meta && <PaginationBar page={page} totalPages={data.meta.totalPages} total={data.meta.total} onPage={setPage} />}
         </div>
       )}
 
+      <ConfirmDialog
+        open={publishing.length > 0}
+        title="Publish selected records?"
+        message={`${publishing.length} records on this page will become public.`}
+        confirmLabel="Publish selected"
+        loading={mutate.isPending}
+        onCancel={() => setPublishing([])}
+        onConfirm={() => mutate.mutate(async () => {
+          const results = await Promise.allSettled(publishing.map((row) => api.patch(`${resource.endpoint}/${row._id}/status`, { status: "published" })));
+          const failures = results.filter((result) => result.status === "rejected").length;
+          if (failures) toast.error(`${failures} records could not be published`);
+          else toast.success("Selected records published");
+          setPublishing([]);
+        })}
+      />
       <ConfirmDialog
         open={!!deleting}
         title={`Delete ${resource.singular.toLowerCase()}?`}

@@ -1,7 +1,7 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { ArrowRight, Calendar, MapPin } from "lucide-react";
 import type { PageSection, Tour } from "@/types/cms";
-import { formatPrice } from "@/lib/utils";
+import { cn, formatPrice } from "@/lib/utils";
 import { ButtonLink } from "@/components/ui/Button";
 import { CmsImage } from "@/components/ui/CmsImage";
 import { Section } from "@/components/ui/misc";
@@ -9,6 +9,8 @@ import { TourCard, sharedDescriptions } from "@/components/cards/TourCard";
 import { TallTourCard } from "@/components/cards/TallTourCard";
 import { Botanical, PaperEdge } from "./home/Decor";
 import { reveal3d } from "@/lib/reveal";
+import { seasonMonths } from "@/lib/season";
+import { SeasonalTours } from "./SeasonalTours";
 import { Heading, sectionData, sectionTheme, type SectionProps } from "./sectionParts";
 
 // Card widths for a centred row of up to 3 cards: a last row with only 1 or 2 cards sits in the middle, not on the left.
@@ -23,7 +25,7 @@ async function FeaturedTourBand({ section, tour }: { section: PageSection; tour:
 
   return (
     <section className="relative overflow-hidden bg-forest-900 py-24 text-white sm:py-28" data-testid="featured-tour">
-      <PaperEdge flip className="text-sand-50" />
+      <PaperEdge flip className="text-cream" />
       <Botanical className="text-white opacity-[0.05]" />
       <div className="container-page relative grid items-center gap-14 lg:grid-cols-2">
         {/* PHOTO + round close-up */}
@@ -64,17 +66,89 @@ async function FeaturedTourBand({ section, tour }: { section: PageSection; tour:
           </div>
         </div>
       </div>
-      <PaperEdge className="text-sand-50" />
+      <PaperEdge className="text-cream" />
     </section>
   );
 }
 
+// Top of the backdrop photo fades into the section's own background colour (Admin → section → Theme)
+const FADE_FROM: Record<string, string> = {
+  light: "from-sand-50 via-sand-50/70",
+  sand: "from-sand-100 via-sand-100/70",
+  forest: "from-forest-800 via-forest-800/70",
+  dark: "from-forest-950 via-forest-950/70",
+};
+
+// Fades the photo's free side edges into the background when it is narrower than the section
+const SIDE_FADE: Record<string, string> = {
+  left: "linear-gradient(to right, #000 75%, transparent)",
+  center: "linear-gradient(to right, transparent, #000 20%, #000 80%, transparent)",
+  right: "linear-gradient(to left, #000 75%, transparent)",
+};
+
+/** Height / width (% of the section) from Admin → section → Display, kept inside 10–100. */
+function percent(value: number | undefined, fallback: number) {
+  return typeof value === "number" && Number.isFinite(value) ? Math.min(100, Math.max(10, value)) : fallback;
+}
+
+/**
+ * Optional background photo (Admin → section → Background image): sits at the bottom of the section and fades out
+ * towards the top, so it blends into the background above it. Its height, width, side and focus are set under
+ * Display. Sits behind the cards.
+ */
+function SectionBackdrop({ section, theme }: { section: PageSection; theme: string }) {
+  const media = section.media;
+  if (!media?.url || media.resourceType === "video") return null;
+  const s = section.settings ?? {};
+  const honeymoon = section.name === "Home honeymoon-tours";
+  const height = percent(s.backdropHeight, 75);
+  const width = percent(s.backdropWidth, 100);
+  const align = s.backdropAlign ?? "center";
+  const fade = width < 100 ? SIDE_FADE[align] : undefined;
+  // Fade the image itself so the section texture shows through without a rectangular edge.
+  const topFade = honeymoon ? "linear-gradient(to bottom, transparent 0%, transparent 6%, rgb(0 0 0 / 0.1) 18%, rgb(0 0 0 / 0.55) 36%, #000 60%)" : undefined;
+  return (
+    <div
+      aria-hidden
+      className={cn("pointer-events-none absolute bottom-0 -z-10", align === "left" ? "start-0" : align === "right" ? "end-0" : "left-1/2 -translate-x-1/2")}
+      style={{ height: `${height}%`, width: `${width}%`, maskImage: fade, WebkitMaskImage: fade }}
+      data-testid="section-backdrop"
+    >
+      <div className="absolute inset-0" style={{ maskImage: topFade, WebkitMaskImage: topFade }}>
+        <CmsImage
+          media={media}
+          alt=""
+          sizes={`${width}vw`}
+          wrapperClassName="absolute inset-0 bg-transparent"
+          className="object-cover"
+          objectPosition={honeymoon ? "70% bottom" : `center ${s.backdropFocus ?? "bottom"}`}
+          markIllustrative={false}
+        />
+      </div>
+      {!honeymoon && <div className={`absolute inset-0 bg-gradient-to-b to-transparent ${FADE_FROM[theme] ?? FADE_FROM.light}`} />}
+    </div>
+  );
+}
+
+/** A section limited to one group of tours: a chosen category, or "In season now" (the seasonal category of the month). */
+export function isCategorisedTours(section: PageSection) {
+  return Boolean(section.settings?.category) || section.settings?.source === "season";
+}
+
 // "popularTours" section: a grid of tour cards, or with the Split layout one big featured tour and the rest below it
-export function PopularToursSection({ section, ctx }: SectionProps) {
-  const { theme, light } = sectionTheme(section);
+export async function PopularToursSection({ section: raw, ctx }: SectionProps) {
+  const { theme, light } = sectionTheme(raw);
   // A general (uncategorised) tour section skips tours that a category section on the same page already shows.
-  const tours = sectionData<Tour>(section).filter((tour) => section.settings?.category || !ctx.categorisedTours?.has(tour._id));
+  const tours = sectionData<Tour>(raw).filter((tour) => isCategorisedTours(raw) || !ctx.categorisedTours?.has(tour._id));
   if (!tours.length) return null;
+  // "In season now": the season line follows the season ("(July – October)"), so a typed one can't go out of date.
+  const months = raw.settings?.source === "season" ? seasonMonths(tours[0], await getLocale()) : undefined;
+  const section = months ? { ...raw, badge: `(${months})` } : raw;
+
+  // IN SEASON NOW (grid layout): heading, a 12-month season ruler and the tours
+  if (section.settings?.source === "season" && (section.settings.layout ?? "grid") === "grid") {
+    return <SeasonalTours section={section} tours={tours} ctx={ctx} theme={theme} light={light} />;
+  }
   // Descriptions that several cards share are hidden, so the grid doesn't repeat the same text
   const shared = sharedDescriptions(tours);
 
@@ -100,23 +174,34 @@ export function PopularToursSection({ section, ctx }: SectionProps) {
   }
 
   // STAGGERED LAYOUT: tall photo cards at different heights (left low, middle high, right a little bigger).
-  // The pattern repeats every 3 cards; phones show a simple column.
+  // The pattern repeats every 3 cards; honeymoon cards retain the same composition on phones.
   if (section.settings?.layout === "staggered") {
-    const offsets = ["lg:mt-24", "lg:mt-0", "lg:mt-12"];
-    const heights = ["aspect-[4/5] lg:aspect-[3/4.4]", "aspect-[4/5] lg:aspect-[3/4]", "aspect-[4/5] lg:aspect-[3/4.6]"];
+    const honeymoon = section.name === "Home honeymoon-tours";
+    const offsets = honeymoon ? ["mt-10 sm:mt-16 lg:mt-24", "mt-0", "mt-5 sm:mt-8 lg:mt-12"] : ["lg:mt-24", "lg:mt-0", "lg:mt-12"];
+    const heights = honeymoon
+      ? ["aspect-[3/6.4] lg:aspect-[3/4.4]", "aspect-[3/5.8] lg:aspect-[3/4]", "aspect-[3/6.6] lg:aspect-[3/4.6]"]
+      : ["aspect-[4/5] lg:aspect-[3/4.4]", "aspect-[4/5] lg:aspect-[3/4]", "aspect-[4/5] lg:aspect-[3/4.6]"];
     // Each card drifts at its own speed while scrolling (HomeMotion), for the layered 3D look
     const drift = ["30", "-20", "12"];
+    const honeymoonImage = honeymoon && section.media?.resourceType !== "video" ? section.media ?? undefined : undefined;
     return (
-      <Section theme={theme} className="relative overflow-hidden">
+      <Section theme={theme} className="relative isolate overflow-hidden">
+        <SectionBackdrop section={section} theme={theme} />
         {!light && <Botanical />}
         <div data-scroll-reveal>
           <Heading section={section} light={light} ctx={ctx} />
         </div>
-        <div className="relative grid grid-cols-1 items-start gap-grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.12fr] lg:gap-10 lg:pb-12">
+        <div className={cn("relative grid items-start lg:gap-10 lg:pb-12", honeymoon ? "grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.12fr)] gap-2 sm:gap-4" : "grid-cols-1 gap-grid sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.12fr]")}>
           {tours.map((tour, index) => (
             <div key={tour._id} className={offsets[index % 3]} {...reveal3d(index)}>
               <div data-parallax={drift[index % 3]}>
-                <TallTourCard tour={tour} className={heights[index % 3]} />
+                <TallTourCard
+                  tour={tour}
+                  compact={honeymoon}
+                  className={heights[index % 3]}
+                  image={index === tours.length - 1 ? honeymoonImage : undefined}
+                  objectPosition={honeymoonImage && index === tours.length - 1 ? "85% center" : undefined}
+                />
               </div>
             </div>
           ))}
@@ -127,7 +212,8 @@ export function PopularToursSection({ section, ctx }: SectionProps) {
 
   // GRID LAYOUT
   return (
-    <Section theme={theme} className="relative overflow-hidden">
+    <Section theme={theme} className="relative isolate overflow-hidden">
+      <SectionBackdrop section={section} theme={theme} />
       {!light && <Botanical />}
       <div data-scroll-reveal>
         <Heading section={section} light={light} ctx={ctx} />

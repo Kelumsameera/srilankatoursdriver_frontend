@@ -6,7 +6,7 @@ import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Star } from "lucide
 import type { HeroSlide } from "@/types/cms";
 import { cn } from "@/lib/utils";
 import { cloudinaryUrl, isOptimizable } from "@/lib/cloudinary-loader";
-import { heroMediaSources, PHONE_MEDIA_QUERY, requestHeroPlayback, type HeroPlaybackStatus } from "@/lib/hero-media";
+import { heroMediaSources, isPhone, motionAllowed, requestHeroPlayback, subscribeMotion, subscribePhone, type HeroPlaybackStatus } from "@/lib/hero-media";
 import { CmsLink } from "@/components/ui/CmsLink";
 import { buttonClass, type ButtonVariant } from "@/components/ui/Button";
 import { editorialImages } from "@/lib/editorial-images";
@@ -22,33 +22,6 @@ interface Props {
 }
 
 const INTERVAL = 7000;
-
-/**
- * Whether moving media is welcome: false for visitors who prefer reduced motion or have Data Saver on,
- * and during server rendering (the poster image is shown first, which is also the fastest paint).
- */
-function subscribeMotion(onChange: () => void) {
-  const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const connection = (navigator as Navigator & { connection?: EventTarget }).connection;
-  mq.addEventListener("change", onChange);
-  connection?.addEventListener("change", onChange);
-  return () => {
-    mq.removeEventListener("change", onChange);
-    connection?.removeEventListener("change", onChange);
-  };
-}
-function motionAllowed() {
-  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-  return !window.matchMedia("(prefers-reduced-motion: reduce)").matches && !connection?.saveData && !/^(slow-2g|2g)$/.test(connection?.effectiveType ?? "");
-}
-
-/** Phone-width viewport; false during server rendering (the video src is only set client-side anyway). */
-function subscribePhone(onChange: () => void) {
-  const mq = window.matchMedia(PHONE_MEDIA_QUERY);
-  mq.addEventListener("change", onChange);
-  return () => mq.removeEventListener("change", onChange);
-}
-const isPhone = () => window.matchMedia(PHONE_MEDIA_QUERY).matches;
 
 const thumbOf = (s: HeroSlide) => heroMediaSources(s).desktop;
 const subscribeVisibility = (notify: () => void) => {
@@ -251,7 +224,7 @@ export function HeroSlider({ slides, pageTitle, rating, whatsapp, labels }: Prop
                   className={buttonClass(
                     (b.variant === "outline" ? "outline-light" : b.variant === "secondary" ? "ghost-light" : (b.variant ?? (bi === 0 ? "primary" : "outline-light"))) as ButtonVariant,
                     "lg",
-                    "rounded-md",
+                    "rounded-full",
                   )}
                 >
                   {b.label}
@@ -306,7 +279,7 @@ export function HeroSlider({ slides, pageTitle, rating, whatsapp, labels }: Prop
               {slides.map((s, i) => (
                 // 44 × 44px tap area around the thin visual bar.
                 <button key={s._id} type="button" onClick={() => go(i)} aria-label={`${i + 1} / ${count}`} aria-current={i === index} className="group flex h-11 min-w-11 items-center justify-center px-1">
-                  <span className={cn("block h-1.5 rounded-full transition-all", i === index ? "w-10 bg-gold-500" : "w-5 bg-white/40 group-hover:bg-white/70")} />
+                  <span className={cn("block h-1.5 rounded-full transition-all", i === index ? "w-10 bg-gold-500" : "w-5 bg-white/40 group-hover:bg-surface/70")} />
                 </button>
               ))}
             </div>
@@ -333,7 +306,7 @@ export function HeroSlider({ slides, pageTitle, rating, whatsapp, labels }: Prop
         </div>
       )}
 
-      <PaperEdge className="text-sand-50" />
+      <PaperEdge className="text-cream" />
     </section>
   );
 }

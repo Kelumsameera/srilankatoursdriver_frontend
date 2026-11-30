@@ -21,7 +21,6 @@ import type {
   SiteSettings,
   Story,
   Tour,
-  TripAdvisorSummary,
   Vehicle,
 } from "@/types/cms";
 
@@ -66,21 +65,33 @@ interface FetchOptions {
   noStore?: boolean;
 }
 
+// Bound upstream stalls well below the function deadline, including response body reads.
+const API_TIMEOUT_MS = 10_000;
+
 async function apiGet<T>(path: string, opts: FetchOptions = {}): Promise<{ data: T; meta?: PaginationMeta }> {
   const url = `${SERVER_API_URL}${path}`;
   let res: Response;
+  let body: ApiEnvelope<T> | null;
   try {
     res = await fetch(url, {
-      headers: { accept: "application/json" },
+      signal: AbortSignal.timeout(API_TIMEOUT_MS),
+      headers: {
+        accept: "application/json",
+        ...(process.env.REVALIDATE_SECRET ? { "x-revalidate-secret": process.env.REVALIDATE_SECRET } : {}),
+      },
       ...(opts.noStore
         ? { cache: "no-store" as const }
         : { next: { revalidate: opts.revalidate ?? REVALIDATE_SECONDS, tags: [...(opts.tags ?? []), TAGS.translations] } }),
     });
+    body = (await res.json().catch((err: unknown) => {
+      // Invalid JSON is handled as an invalid envelope; transport failures must remain 503s.
+      if (err instanceof SyntaxError) return null;
+      throw err;
+    })) as ApiEnvelope<T> | null;
   } catch (err) {
     unstable_rethrow(err);
     throw new ApiRequestError(503, `API unreachable at ${SERVER_API_URL}: ${(err as Error).message}`);
   }
-  const body = (await res.json().catch(() => null)) as ApiEnvelope<T> | null;
   if (!res.ok || !body?.success) throw new ApiRequestError(res.status, body?.message ?? `Request failed: ${res.status}`);
   return { data: body.data, meta: body.meta };
 }
@@ -112,17 +123,21 @@ export const getSiteSettings = cache((locale: string) =>
 export const getBranding = cache(() => orNull(apiGet<Branding>("/branding", { tags: [TAGS.branding] })));
 export const getNavigation = cache((locale: string) => orNull(apiGet<NavItem[]>(`/navigation${qs({ locale })}`, { tags: [TAGS.navigation] })));
 export const getLanguages = cache(() => orNull(apiGet<Language[]>("/languages", { tags: [TAGS.languages] })));
+/** Admin overrides of website UI texts for one language ({ "nav.tours": "…" }). */
+export const getUiMessages = cache((locale: string) => orNull(apiGet<Record<string, string>>(`/ui-messages/${locale}`, { tags: [TAGS.translations] })));
 export const getSeo = cache((key: string) =>
   orNull(apiGet<{ global: SeoMetadata | null; route: SeoMetadata | null }>(`/seo/${key}`, { tags: [TAGS.seo] })),
 );
-export const getTripAdvisor = cache(() => orNull(apiGet<TripAdvisorSummary>("/reviews/tripadvisor", { tags: [TAGS.reviews], revalidate: 21600 })));
 
 /**
- * Read page edits and embedded section data on every request. React cache still deduplicates
- * metadata/page calls within one render; visibility must not depend on the optional backend webhook.
+ * A page with its sections and their embedded data (tours, reviews, …), so it depends on every content tag.
+ * Cached like everything else – a no-store fetch here made every page (the layout calls it too) render
+ * dynamically and wait on the API. The backend webhook refreshes it instantly; without the webhook,
+ * admin edits still show within PAGE_REVALIDATE_SECONDS.
  */
+const PAGE_REVALIDATE_SECONDS = 60;
 export const getPage = cache((slug: string, locale: string) =>
-  orNull(apiGet<PageResponse>(`/pages/${encodeURIComponent(slug)}${qs({ locale })}`, { noStore: true })),
+  orNull(apiGet<PageResponse>(`/pages/${encodeURIComponent(slug)}${qs({ locale })}`, { tags: ALL_CONTENT_TAGS, revalidate: PAGE_REVALIDATE_SECONDS })),
 );
 
 export async function getPreviewPage(slug: string, locale: string, token: string) {
@@ -160,7 +175,10 @@ export interface ListParams {
   category?: string;
   featured?: boolean;
   destination?: string;
+  location?: string;
   search?: string;
+  /** Tours only: 1, 5, 8, 10, 12, 14 or "other". */
+  days?: string;
 }
 
 export async function getList<K extends ListKey>(key: K, params: ListParams): Promise<{ items: ListTypes[K][]; meta: PaginationMeta } | null> {

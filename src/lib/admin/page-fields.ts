@@ -138,11 +138,12 @@ export function sectionForm(type: string): FormSection[] {
               } as FieldDef,
             ]
           : []),
-        ...(["tailorMade", "cta", "richText"].includes(type)
+        ...(["tailorMade", "cta", "richText", "popularTours"].includes(type)
           ? [
               {
                 name: "media",
                 label: type === "tailorMade" ? "Photo (shows the split photo layout)" : "Background image",
+                hint: type === "popularTours" ? "grid and staggered layouts: fills the bottom and fades into the background above" : undefined,
                 type: "media",
                 folder: "pages",
                 span: 2,
@@ -186,12 +187,51 @@ export function sectionForm(type: string): FormSection[] {
                       { value: "staggered", label: "Staggered tall photo cards (3 at different heights)" },
                     ],
                   },
+                  // Background image (Content → Background image): size and place
+                  { name: "backdropHeight", label: "Background image height (%)", type: "number", min: 10, max: 100, hint: "of the section, from the bottom – default 75" },
+                  { name: "backdropWidth", label: "Background image width (%)", type: "number", min: 10, max: 100, hint: "of the section – default 100" },
+                  {
+                    name: "backdropAlign",
+                    label: "Background image side",
+                    type: "select",
+                    options: [
+                      { value: "center", label: "Centre" },
+                      { value: "left", label: "Left" },
+                      { value: "right", label: "Right" },
+                    ],
+                    defaultValue: "center",
+                    hint: "used when the width is under 100%",
+                  },
+                  {
+                    name: "backdropFocus",
+                    label: "Background image focus",
+                    type: "select",
+                    options: [
+                      { value: "bottom", label: "Bottom of the photo" },
+                      { value: "center", label: "Middle of the photo" },
+                      { value: "top", label: "Top of the photo" },
+                    ],
+                    defaultValue: "bottom",
+                    hint: "which part of the photo stays in view",
+                  },
                 ] as FieldDef[])
               : []),
             ...(data
               ? ([
                   { name: "limit", label: "Number of items", type: "number", min: 1, max: 24 },
-                  { name: "source", label: "Which items", type: "select", options: [{ value: "featured", label: "Featured first" }, { value: "latest", label: "Latest" }, { value: "all", label: "All (ordered)" }] },
+                  {
+                    name: "source",
+                    label: "Which items",
+                    type: "select",
+                    options: [
+                      { value: "featured", label: "Featured first" },
+                      { value: "latest", label: "Latest" },
+                      { value: "all", label: "All (ordered)" },
+                      // Switches by itself: Down South tours November–June, East Coast tours July–October. The season line
+                      // then shows those months automatically (PopularToursSection).
+                      ...(type === "popularTours" ? [{ value: "season", label: "In season now (Down South / East Coast)" }] : []),
+                    ],
+                  },
                 ] as FieldDef[])
               : []),
             // Category filter, e.g. a "Seasonal tours" or "One-day tours" section showing only that category.
@@ -250,3 +290,18 @@ export const pageForm: FormSection[] = [
   },
 ];
 
+/** Page form for one page: pages get a list of rotating header videos (except homepage which uses Hero Media slides). */
+export function pageFormFor(slug: string): FormSection[] {
+  if (slug === "home") return pageForm;
+  const [header, ...rest] = pageForm;
+  const videos: FieldDef = {
+    name: "heroVideos",
+    label: "Header videos",
+    type: "mediaList",
+    accept: "video",
+    folder: "pages",
+    span: 2,
+    hint: "Upload or select multiple videos to rotate in the page hero. If empty, bundled default videos will play.",
+  };
+  return [{ ...header, fields: [...header.fields.slice(0, 3), videos, ...header.fields.slice(3)] }, ...rest];
+}

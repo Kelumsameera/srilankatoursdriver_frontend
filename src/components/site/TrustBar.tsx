@@ -5,6 +5,7 @@ import type { SiteSettings } from "@/types/cms";
 import { telLink, whatsappLink } from "@/lib/utils";
 import { CmsImage } from "@/components/ui/CmsImage";
 import { SocialIcons } from "@/components/ui/icons";
+import { reveal3d } from "@/lib/reveal";
 
 const NETWORK_LABEL: Record<string, string> = {
   facebook: "Facebook",
@@ -40,42 +41,52 @@ export async function TrustBar({ settings }: { settings: SiteSettings }) {
 
   return (
     <>
+      {/* Partner logos are dark artwork, so their tiles stay light in dark mode too */}
       {(partners.length > 0 || social.length > 0) && (
-        <section className="bg-white" aria-labelledby="trust-heading" data-testid="trust-bar">
-          <div className="h-1 w-full bg-linear-to-rrom-forest-600 via-gold-500 to-forest-600" aria-hidden />
-          <div className="container-page py-7 sm:py-20">
-            <div className="mb-4 text-center sm:mb-12">
+        <section className="bg-surface" aria-labelledby="trust-heading" data-testid="trust-bar">
+          <div className="h-1 w-full bg-linear-to-r from-forest-600 via-gold-500 to-forest-600" aria-hidden />
+          <div className="container-page py-5 sm:py-8">
+            <div className="mb-3 text-center sm:mb-5">
               <p className="eyebrow mb-2 max-sm:text-[0.6rem] sm:mb-3">{t("accredited")}</p>
-              <h2 id="trust-heading" className="text-2xl text-forest-900 sm:text-4xl">
+              <h2 id="trust-heading" className="text-xl text-heading sm:text-2xl">
                 {t("trustedBy")}
               </h2>
-              <div className="mx-auto mt-3 h-0.5 w-12 sm:mt-5 sm:h-1 sm:w-16 rounded-full bg-gold-500" aria-hidden />
+              <div className="mx-auto mt-2 h-0.5 w-12 sm:mt-3 sm:w-14 rounded-full bg-gold-500" aria-hidden />
             </div>
 
             {partners.length > 0 && (
-              <ul className="mb-5 grid grid-cols-3 gap-2 sm:mb-14 sm:gap-4 sm:grid-cols-3 lg:grid-cols-5">
-                {partners.map((p) => {
+              <ul className="mb-4 grid grid-cols-3 gap-2 sm:mb-6 sm:gap-3 lg:grid-cols-5">
+                {partners.map((p, i) => {
                   const inner = p.logo?.url ? (
                     <CmsImage
                       media={p.logo}
                       alt={p.logo.alt || p.name}
                       sizes="160px"
-                      wrapperClassName="h-9 w-full bg-transparent sm:h-14"
-                      className="object-contain! opacity-60 grayscale transition duration-500 group-hover:opacity-100 group-hover:grayscale-0"
+                      wrapperClassName="h-7 w-full bg-transparent sm:h-9"
+                      className="object-contain! transition-transform duration-500 motion-safe:group-hover:scale-110"
                     />
                   ) : (
-                    <span className="font-display text-xs text-forest-800 sm:text-lg">{p.name}</span>
+                    <span className="font-display text-xs text-brand dark:text-forest-800 sm:text-lg">{p.name}</span>
                   );
+                  // Logos stay in full colour; on hover the tile lifts, the logo grows and a light shine sweeps across
                   const cls =
-                    "group flex h-16 items-center justify-center rounded-xl border border-sand-200 bg-sand-50 p-2 sm:h-28 sm:rounded-3xl sm:p-6 transition-all duration-500 hover:-translate-y-1 hover:border-gold-400 hover:bg-white hover:shadow-card";
+                    "group relative flex h-12 items-center justify-center overflow-hidden rounded-xl border border-sand-200 bg-sand-50 dark:bg-white/90 dark:hover:bg-white p-2 sm:h-16 sm:rounded-2xl sm:p-3 transition-all duration-500 hover:border-gold-400 hover:bg-surface hover:shadow-card motion-safe:hover:-translate-y-1";
+                  const shine = (
+                    <span
+                      className="pointer-events-none absolute inset-y-0 -inset-s-full w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-white/70 to-transparent opacity-0 transition-all duration-700 group-hover:opacity-100 motion-safe:group-hover:inset-s-full"
+                      aria-hidden
+                    />
+                  );
                   return (
-                    <li key={p.name}>
+                    <li key={p.name} {...reveal3d(i, 5)}>
                       {p.url ? (
                         <a href={p.url} target="_blank" rel="noopener noreferrer" className={cls} aria-label={p.name} title={p.name}>
+                          {shine}
                           {inner}
                         </a>
                       ) : (
                         <div className={cls} title={p.name}>
+                          {shine}
                           {inner}
                         </div>
                       )}
@@ -87,9 +98,9 @@ export async function TrustBar({ settings }: { settings: SiteSettings }) {
 
             {social.length > 0 && (
               <>
-                <div className="mb-4 flex items-center gap-3 sm:mb-8 sm:gap-6" aria-hidden>
+                <div className="mb-3 flex items-center gap-3 sm:mb-4 sm:gap-6" aria-hidden>
                   <div className="h-px flex-1 bg-sand-200" />
-                  <span className="font-display text-base sm:text-xl italic text-earth-500">{t("stayConnected")}</span>
+                  <span className="font-display text-base sm:text-lg italic text-earth-500">{t("stayConnected")}</span>
                   <div className="h-px flex-1 bg-sand-200" />
                 </div>
                 <ul className="flex flex-wrap items-center justify-center gap-3" aria-label={t("followUs")}>
@@ -101,7 +112,7 @@ export async function TrustBar({ settings }: { settings: SiteSettings }) {
                           href={url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="group flex items-center gap-3 rounded-2xl border border-sand-200 bg-white px-5 py-3 text-sm font-semibold text-forest-900 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-forest-800 hover:bg-forest-800 hover:text-white"
+                          className="group flex items-center gap-2 rounded-2xl border border-sand-200 bg-surface px-4 py-2 text-sm font-semibold text-heading shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-brand hover:bg-forest-800 hover:text-white"
                         >
                           <Icon className="h-5 w-5 text-forest-600 transition-colors group-hover:text-gold-400" />
                           {NETWORK_LABEL[network] ?? network}
@@ -133,7 +144,7 @@ export async function TrustBar({ settings }: { settings: SiteSettings }) {
                     href={c.href}
                     target={c.external ? "_blank" : undefined}
                     rel={c.external ? "noopener noreferrer" : undefined}
-                    className="group grid h-full grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-2xl border border-white/15 bg-white/5 p-4 text-start backdrop-blur sm:flex sm:flex-col sm:gap-3 sm:rounded-2xl sm:p-5 sm:text-center transition-all duration-500 hover:-translate-y-2 hover:bg-white hover:text-forest-900"
+                    className="group grid h-full grid-cols-[2.5rem_minmax(0,1fr)] items-center gap-x-3 gap-y-1 rounded-2xl border border-white/15 bg-white/5 p-4 text-start backdrop-blur sm:flex sm:flex-col sm:gap-3 sm:rounded-2xl sm:p-5 sm:text-center transition-all duration-500 hover:-translate-y-2 hover:bg-surface hover:text-heading"
                   >
                     <span className="row-span-2 flex h-10 w-10 items-center justify-center sm:h-11 sm:w-11 rounded-full bg-white/10 text-gold-400 transition-colors duration-500 group-hover:bg-forest-800">
                       {c.icon}

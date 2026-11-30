@@ -1,6 +1,7 @@
 {
   "common": {
     "pauseSlideshow": "Pause slideshow",
+    "showVideo": "Show video {number}",
     "playSlideshow": "Play slideshow",
     "illustrativeImage": "Illustrative vehicle image",
     "illustrativeLabel": "Illustrative image",
@@ -38,7 +39,9 @@
     "enquire": "Enquire",
     "home": "Home",
     "playVideo": "Play background video",
-    "pauseVideo": "Pause background video"
+    "pauseVideo": "Pause background video",
+    "darkMode": "Dark mode",
+    "lightMode": "Light mode"
   },
   "nav": {
     "more": "More",
@@ -156,7 +159,14 @@
     "overnight": "Overnight",
     "languages": "Languages",
     "dayLabel": "Day {day}",
-    "customise": "Every tour is private and can be customised to your dates and interests."
+    "customise": "Every tour is private and can be customised to your dates and interests.",
+    "inSeason": "In season now",
+    "offSeason": "Off season",
+    "moreTours": "Day tours & more",
+    "anyLength": "Any length",
+    "daysCount": "{count} days",
+    "oneDay": "One day",
+    "otherLengths": "Other"
   },
   "destination": {
     "highlights": "Highlights",
@@ -196,7 +206,7 @@
     "next": "Next",
     "listEyebrow": "Discover Sri Lanka",
     "listIntro": "From sacred cities and misty tea country to wild national parks and palm-lined beaches, choose the places you'd love to see and we'll shape the journey around them.",
-    "filterLabel": "Filter destinations by category",
+    "filterLabel": "Filter destinations by location",
     "allCategories": "All",
     "resultsCount": "{count, plural, one {# destination} other {# destinations}}",
     "noMatches": "No destinations match this filter."
@@ -206,7 +216,8 @@
     "location": "Location",
     "book": "Book this excursion",
     "included": "Included",
-    "related": "More excursions"
+    "related": "More excursions",
+    "getDirections": "Get directions"
   },
   "vehicle": {
     "features": "Features",
@@ -254,23 +265,29 @@
     "errorGeneric": "Something went wrong. Please try again or contact us on WhatsApp.",
     "errorFields": "Please check the highlighted fields and try again.",
     "errorRateLimited": "Too many requests. Please wait a few minutes and try again.",
-    "errorNetwork": "We could not reach our server. Please check your internet connection and try again."
+    "errorNetwork": "We could not reach our server. Please check your internet connection and try again.",
+    "tourLength": "Tour length",
+    "daysOption": "{days} days",
+    "estimate": "Your tour price",
+    "estimateTotal": "Total for {count, plural, one {# traveller} other {# travellers}}, {days} days",
+    "vehicleLabel": "Vehicle: {vehicle}",
+    "perPerson": "About {price} per person",
+    "estimateNote": "Private vehicle and driver for your group. We'll confirm the final price by email.",
+    "largeGroup": "For groups of more than {max} travellers we'll send you a personal quote.",
+    "childrenAges": "Children's ages",
+    "childAge": "Child {n}",
+    "underOne": "Under 1",
+    "ageYears": "{age, plural, one {# year} other {# years}}"
   },
   "tailorMade": {
     "stepOf": "Step {current} of {total}",
     "steps": {
-      "personal": "Personal information",
-      "dates": "Travel dates",
-      "travelers": "Travellers",
-      "arrival": "Arrival",
-      "departure": "Departure",
-      "destinations": "Destinations",
-      "interests": "Interests",
-      "hotels": "Hotels",
-      "vehicle": "Vehicle",
-      "budget": "Budget",
+      "trip": "How you'll travel",
+      "holiday": "Type of holiday",
+      "stay": "Accommodation & services",
       "requirements": "Additional requirements",
-      "review": "Review & submit"
+      "dates": "Travellers & dates",
+      "contact": "Your details"
     },
     "firstName": "First name",
     "lastName": "Last name",
@@ -320,6 +337,68 @@
       "surfing": "Surfing",
       "whales": "Whale watching",
       "religion": "Temples & spirituality"
+    },
+    "selectPlaceholder": "select..",
+    "travelType": "How do you want to travel?",
+    "vehicleType": "Type of Vehicle",
+    "transportMethod": "Method of Transportation",
+    "holidayType": "Type of holiday I am looking for",
+    "accommodation": "My preferred accommodation type",
+    "mealPlan": "Select Your Additional Required Meal Plan. (Optional)",
+    "services": "Additional services I require",
+    "myRequirements": "My additional requirements",
+    "startDate": "Start Date",
+    "endDate": "End Date",
+    "name": "Name",
+    "whatsappNumber": "Whatsapp Number",
+    "countryCode": "Country code",
+    "travelTypes": {
+      "alone": "Alone",
+      "couple": "As a couple",
+      "family": "With the family",
+      "friends": "With friends"
+    },
+    "vehicleTypes": {
+      "car": "Car",
+      "van": "Van",
+      "bus": "Bus"
+    },
+    "transportMethods": {
+      "driver": "Driver and vehicle only",
+      "driverGuide": "Driver, Vehicle with a Guide",
+      "driverAccommodation": "Driver, vehicle and accommodation",
+      "driverGuideAccommodation": "Driver, vehicle, guide and accommodation"
+    },
+    "holidayTypes": {
+      "nature": "Nature, Wildlife & Safari",
+      "culture": "Cultural & Heritage",
+      "beach": "Beach Relaxing",
+      "trekking": "Trekking & Climbing",
+      "activity": "Activity and Game",
+      "boat": "Boat trips & Island visits",
+      "train": "Train Rides",
+      "factory": "Factory Visits",
+      "waterSports": "Water Sports",
+      "diving": "Snorkelling & Diving",
+      "whales": "Whales and Dolphins"
+    },
+    "accommodationTypes": {
+      "3star": "3 Star",
+      "4star": "4 Star",
+      "5star": "5 Star",
+      "own": "I’ll Arrange My Own"
+    },
+    "mealPlans": {
+      "bb": "Bed & Breakfast (B/B)",
+      "hb": "Bed, Breakfast & Dinner (H/B)",
+      "fb": "Bed, Breakfast, Lunch & Dinner (F/B)"
+    },
+    "extraServices": {
+      "trainTickets": "Train Tickets",
+      "entranceTickets": "All entrance tickets",
+      "jeepSafari": "Jeep safari",
+      "boatSafari": "Boat safari",
+      "airportTransfer": "Airport Transfer"
     }
   },
   "contact": {
@@ -343,9 +422,11 @@
     "verified": "Verified guest",
     "via": "via {platform}",
     "readOnTripadvisor": "Read our reviews on TripAdvisor",
+    "travellerReview": "A Tripadvisor traveller review",
     "basedOn": "{count, plural, one {Based on # review} other {Based on # reviews}}"
   },
   "gallery": {
+    "momentsTitle": "Travel Moments with Our Guests",
     "photos": "Photos",
     "videos": "Videos"
   },
@@ -477,7 +558,13 @@
     "banner": "Preview mode – disabled sections are visible. This page is not public."
   },
   "about": {
+    "teamLabel": "Our team",
+    "teamTitle": "Meet the people behind your journey",
+    "teamLanguages": "Speaks",
     "title": "About Sri Lanka Tours Driver",
+    "awardsTitle": "Recognized by travelers",
+    "awardsSubtitle": "Proud recipients of Tripadvisor Travelers’ Choice awards, celebrating the journeys our guests remember.",
+    "awardsLabel": "Tripadvisor awards",
     "label": "About Us",
     "heading": "We Help You",
     "headingHighlight": "Planning",
@@ -552,6 +639,10 @@
     "showLess": "Show less",
     "title": "Tour Package Rates",
     "subtitle": "Fixed Rates from Airport (CMB)",
+    "excursionTitle": "Transfer Rates",
+    "excursionSubtitle": "Fixed prices for pick-up and drop-off",
+    "startingPoint": "Starting point",
+    "transfersFrom": "Transfers from",
     "headers": {
       "destination": "Destination",
       "car": "Car (USD)",
@@ -568,5 +659,28 @@
     "included": "Included",
     "bonuses": "Complimentary bonuses",
     "priceLabel": "Exclusive price"
+  },
+  "chat": {
+    "title": "Travel assistant",
+    "welcome": "Hello! Ask me about our tours, places in Sri Lanka, prices from our price list, or send a booking request.",
+    "draftTitle": "Please check your booking request",
+    "draftTour": "Tour",
+    "draftDate": "Start date",
+    "draftTravellers": "Travellers",
+    "draftPeople": "{adults} adults, {children} children",
+    "draftContact": "Contact",
+    "draftNote": "Nothing is booked yet. After you confirm, our team checks availability and contacts you to confirm the booking.",
+    "confirm": "Confirm and send request",
+    "bookingSent": "Thank you! Your booking request {reference} has been sent. Our team will contact you to confirm it.",
+    "bookingError": "The booking request could not be sent. Please check the details or contact our team.",
+    "placeholder": "Type your question…",
+    "send": "Send",
+    "close": "Close",
+    "delete": "Delete this chat",
+    "thinking": "Thinking…",
+    "error": "Sorry, the assistant could not answer right now.",
+    "errorLimit": "You have sent many messages. Please contact our team.",
+    "whatsapp": "Chat with our team on WhatsApp",
+    "disclaimer": "AI answers can be wrong. Prices and bookings are only confirmed by our team."
   }
 }

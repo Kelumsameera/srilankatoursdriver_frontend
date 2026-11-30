@@ -2,19 +2,18 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { CalendarDays, Car, Route } from "lucide-react";
+import { CalendarDays, Car, MapPin, Navigation, Route } from "lucide-react";
 import { getDetail, getList, getNearbyDestinations, getPage, getSiteSettings } from "@/lib/api/server";
 import { buildMetadata, jsonLd } from "@/lib/seo";
 import { SITE_URL } from "@/lib/config";
 import { CmsImage, isIllustrative } from "@/components/ui/CmsImage";
-import { ButtonLink } from "@/components/ui/Button";
+import { ButtonLink, buttonClass } from "@/components/ui/Button";
 import { Markdown } from "@/components/ui/Markdown";
 import { TourCard, sharedDescriptions } from "@/components/cards/TourCard";
 import { Breadcrumbs } from "@/components/site/Breadcrumbs";
 import { CheckList, DetailSection, MediaStrip } from "@/components/site/DetailBits";
 import { destinationCover } from "@/lib/editorial-images";
 import { DestinationMap } from "@/components/site/DestinationMap";
-import { TransferRates } from "@/components/site/TransferRates";
 import { FeaturedExperiences } from "@/components/site/FeaturedExperiences";
 import { DotEyebrow } from "@/components/destinations/Eyebrow";
 import { NearbyCarousel } from "@/components/destinations/NearbyCarousel";
@@ -71,13 +70,14 @@ export default async function DestinationDetailPage({ params }: Props) {
   // Tells next-intl which language this page is rendered in
   setRequestLocale(locale);
 
-  const [data, listingPage, settings, nearbyDestinations, t, tCommon] = await Promise.all([
+  const [data, listingPage, settings, nearbyDestinations, t, tCommon, tExcursion] = await Promise.all([
     getDetail("destinations", slug, locale),
     getPage("destinations", locale),
     getSiteSettings(locale),
     getNearbyDestinations(slug, locale),
     getTranslations("destination"),
     getTranslations("common"),
+    getTranslations("excursion"),
   ]);
   // notFound() shows the Next.js 404 page
   if (!data) notFound();
@@ -94,6 +94,9 @@ export default async function DestinationDetailPage({ params }: Props) {
   // Nearby destinations, or the same-category ones from the detail API when nearby is empty
   const relatedDestinations = nearbyDestinations?.length ? nearbyDestinations : data.related;
   const hasTours = Boolean(tours?.items.length);
+  // "Get directions" opens Google Maps, routing from wherever the visitor is
+  const directionsTarget = validCoordinates(destination.location) ? `${destination.location?.lat},${destination.location?.lng}` : `${destination.name}, Sri Lanka`;
+  const directionsLink = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(directionsTarget)}`;
 
   // The two "practical information" cards that have the same layout
   const infoCards = [
@@ -106,7 +109,7 @@ export default async function DestinationDetailPage({ params }: Props) {
       <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(buildSchema(destination, locale, cover))} />
 
       {/* BREADCRUMB + BANNER IMAGE + INTRO + MAP */}
-      <div className="bg-white">
+      <div className="bg-surface">
         <div className="relative isolate">
           <CmsImage media={cover} alt={cover?.alt || destination.name} placeholderName={destination.name} preload sizes="100vw" wrapperClassName="aspect-[4/3] min-h-[340px] max-h-[520px] w-full sm:aspect-[21/8] sm:min-h-[420px]" />
           <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-64 bg-linear-to-b from-black/65 to-transparent" />
@@ -147,10 +150,18 @@ export default async function DestinationDetailPage({ params }: Props) {
               </div>
             </div>
 
-            {/* MAP */}
-            <div className="min-w-0" data-scroll-reveal>
-              <div className="rounded-2xl border border-sand-200 bg-sand-50 px-3 pt-3 [&_svg]:max-w-55">
-                <DestinationMap destination={destination} label={t("mapLabel", { name: destination.name })} unavailable={t("locationUnavailable")} caption={t("mapCaption")} />
+            {/* MAP: same look as the excursion page (no card – the sea fades into the page), bigger on desktop */}
+            <div className="min-w-0" data-scroll-reveal data-testid="destination-map-block">
+              <div className="[&_svg]:max-w-55 lg:[&_svg]:max-w-[22rem]">
+                <DestinationMap destination={destination} label={t("mapLabel", { name: destination.name })} unavailable={t("locationUnavailable")} caption={t("mapCaption")} fade />
+              </div>
+              <div className="flex items-center justify-between gap-3 border-t border-sand-200 pt-5">
+                <span className="flex items-center gap-1 text-sm text-muted">
+                  <MapPin className="h-4 w-4 text-gold-600" aria-hidden /> {destination.name}
+                </span>
+                <a href={directionsLink} target="_blank" rel="noopener noreferrer" className={buttonClass("outline", "sm", "shrink-0")}>
+                  <Navigation className="h-4 w-4" aria-hidden /> {tExcursion("getDirections")}
+                </a>
               </div>
             </div>
           </section>
@@ -207,7 +218,7 @@ export default async function DestinationDetailPage({ params }: Props) {
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {/* BEST TIME + HOW TO GET THERE */}
             {infoCards.map(({ key, icon: Icon, title, body, fallback }) => (
-              <div key={key} className="dest-card rounded-lg border border-sand-200 bg-white p-5 sm:p-6" data-scroll-reveal>
+              <div key={key} className="dest-card rounded-lg border border-sand-200 bg-surface p-5 sm:p-6" data-scroll-reveal>
                 <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gold-100">
                   <Icon className="h-6 w-6 text-gold-600" aria-hidden strokeWidth={1.5} />
                 </span>
@@ -217,7 +228,7 @@ export default async function DestinationDetailPage({ params }: Props) {
             ))}
 
             {/* SUGGESTED ITINERARY */}
-            <div className="dest-card rounded-lg border border-sand-200 bg-white p-5 sm:p-6" data-scroll-reveal>
+            <div className="dest-card rounded-lg border border-sand-200 bg-surface p-5 sm:p-6" data-scroll-reveal>
               <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-gold-100">
                 <Route className="h-6 w-6 text-gold-600" aria-hidden strokeWidth={1.5} />
               </span>
@@ -226,7 +237,7 @@ export default async function DestinationDetailPage({ params }: Props) {
                 <ol className="mt-3 space-y-3 text-sm leading-7 text-muted">
                   {destination.itinerary.map((step, index) => (
                     <li key={`${step.title}-${index}`} className="flex gap-3">
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sand-100 text-xs font-semibold text-forest-800">{index + 1}</span>
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-sand-100 text-xs font-semibold text-brand">{index + 1}</span>
                       <span>
                         <span className="font-medium text-ink">{step.title}</span>
                         {step.description && <span className="block">{step.description}</span>}
@@ -282,9 +293,6 @@ export default async function DestinationDetailPage({ params }: Props) {
           </div>
         </section>
       )}
-
-      {/* TRANSFER RATES */}
-      <TransferRates settings={settings} compact collapsible />
 
       {/* NEARBY DESTINATIONS */}
       {relatedDestinations.length > 0 && (

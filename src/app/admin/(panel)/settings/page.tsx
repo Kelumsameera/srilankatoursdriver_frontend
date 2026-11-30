@@ -3,8 +3,6 @@
 import { SettingsForm } from "@/components/admin/SettingsForm";
 import { Card } from "@/components/admin/ui";
 
-const LANGS = ["en", "si", "ta", "de", "fr", "es", "it", "zh", "ja", "ko", "ru", "ar", "hi", "pt"].map((v) => ({ value: v, label: v.toUpperCase() }));
-
 export default function SiteSettingsPage() {
   return (
     <SettingsForm
@@ -15,7 +13,7 @@ export default function SiteSettingsPage() {
       aside={
         <Card title="Tip">
           <p className="text-sm text-slate-600">
-            Changing the WhatsApp number updates every WhatsApp button on the site instantly. Translate the business hours and tagline in Translations → Content Translation (Site settings).
+            Changing the WhatsApp number updates every WhatsApp button on the site instantly. Translate the business hours and tagline in Translations → Content Translation (Site settings). The default language is set on Translations → Languages.
           </p>
         </Card>
       }
@@ -47,7 +45,6 @@ export default function SiteSettingsPage() {
           fields: [
             { name: "timezone", label: "Timezone", type: "text" },
             { name: "currency", label: "Default currency", type: "text" },
-            { name: "defaultLanguage", label: "Default language", type: "select", options: LANGS },
             { name: "maintenanceMode", label: "Maintenance mode", type: "switch", hint: "reserved for future use" },
           ],
         },
@@ -58,6 +55,11 @@ export default function SiteSettingsPage() {
               { name: "enabled", label: "Show TripAdvisor section", type: "switch" },
               { name: "profileUrl", label: "Profile URL", type: "url" },
               { name: "ratingText", label: "Rating text (shown when the API is not configured)", type: "text", span: 2 },
+              { name: "awards", label: "Awards by year", type: "objectList", itemTitle: "year", addLabel: "Add verified award", span: 2, fields: [
+                { name: "year", label: "Award year", type: "number", min: 2000, max: 2100, required: true },
+                { name: "name", label: "Award name", type: "text", required: true, placeholder: "Travellers' Choice" },
+                { name: "sourceUrl", label: "Official Tripadvisor listing URL", type: "url", required: true, span: 2, hint: "Add a year only when the award is confirmed on your Tripadvisor listing or certificate." },
+              ] },
             ] },
           ],
         },

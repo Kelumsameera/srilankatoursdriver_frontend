@@ -45,6 +45,12 @@ export interface TransferRate {
   distanceKm?: number | null;
 }
 
+/** One "Transfers from <origin>" price table (excursions page). */
+export interface ExcursionRateTable {
+  origin: string;
+  rows?: TransferRate[];
+}
+
 export interface SiteSettings {
   siteName: string;
   businessName: string;
@@ -73,7 +79,7 @@ export interface SiteSettings {
     termsUrl?: string;
     cookieUrl?: string;
   };
-  tripadvisor?: { enabled?: boolean; profileUrl?: string; ratingText?: string };
+  tripadvisor?: { enabled?: boolean; profileUrl?: string; ratingText?: string; awards?: TripAdvisorAward[] };
   /** Fixed airport-transfer price table shown on destination pages. */
   transferRates?: {
     enabled?: boolean;
@@ -83,8 +89,25 @@ export interface SiteSettings {
     note?: string;
     rows?: TransferRate[];
   };
+  /** Transfer price tables per starting point, shown on the excursions page. */
+  excursionRates?: {
+    enabled?: boolean;
+    title?: string;
+    subtitle?: string;
+    currency?: string;
+    note?: string;
+    tables?: ExcursionRateTable[];
+  };
   /** Accreditation / partner logos for the trust bar. */
   partners?: { name: string; url?: string; logo?: MediaAsset | null }[];
+  /** "Our team" section (Admin → Our Team). */
+  team?: {
+    enabled?: boolean;
+    title?: string;
+    subtitle?: string;
+    members?: { _id?: string; name: string; role?: string; bio?: string; languages?: string[]; photo?: MediaAsset | null; enabled?: boolean }[];
+    images?: MediaAsset[];
+  };
   maintenanceMode?: boolean;
   updatedAt?: string;
 }
@@ -95,10 +118,25 @@ export interface Branding {
   darkLogo?: MediaAsset | null;
   mobileLogo?: MediaAsset | null;
   favicon?: MediaAsset | null;
+  /** Icon + text logo (Admin → Branding). When the icon or line 1 is set it replaces the logo images. */
+  logoIcon?: MediaAsset | null;
+  logoIconWidth?: number;
+  logoIconHeight?: number;
+  logoTextLine1?: string;
+  logoTextLine2?: string;
+  logoTextLine1Size?: number;
+  logoTextLine2Size?: number;
+  logoFont?: "SriLankan" | "Poppins" | "Playfair Display" | "Arial" | "Georgia";
+  logoTextColor1?: string;
+  logoTextColor2?: string;
+  logoLightTextColor1?: string;
+  logoLightTextColor2?: string;
   logoAlt?: string;
   logoWidth?: number;
   logoHeight?: number;
   colors?: { primary?: string; secondary?: string; accent?: string };
+  /** Site Appearance settings; read through resolveTheme() in lib/theme.ts, never directly. */
+  theme?: unknown;
 }
 
 export interface NavItem {
@@ -116,6 +154,8 @@ export interface Language {
   nativeName: string;
   enabled: boolean;
   rtl?: boolean;
+  /** The website's default language (Admin → Languages). */
+  isDefault?: boolean;
 }
 
 export interface Category {
@@ -126,6 +166,8 @@ export interface Category {
   description?: string;
   icon?: string;
   image?: MediaAsset | null;
+  /** Seasonal tour categories: tours page hero video while in season. */
+  heroVideo?: MediaAsset | null;
 }
 
 export interface TourDay {
@@ -188,6 +230,12 @@ export interface Vehicle {
   seo?: Seo;
 }
 
+export interface GroupPrice {
+  persons: number;
+  price: number;
+  vehicle?: string;
+}
+
 export interface Tour {
   _id: string;
   title: string;
@@ -217,6 +265,10 @@ export interface Tour {
   itinerary?: TourDay[];
   faqs?: { question: string; answer: string }[];
   featured?: boolean;
+  /** Booking form price list: the whole group's price by number of travellers. */
+  groupPrices?: GroupPrice[];
+  /** Tour lists only: 0 in season now, 1 day tour, 2 other, 3 off season. */
+  seasonRank?: number;
   seo?: Seo;
   updatedAt?: string;
 }
@@ -228,6 +280,8 @@ export interface Excursion {
   category?: Category | null;
   destination?: Pick<Destination, "_id" | "name" | "slug"> | null;
   location?: string;
+  /** Pin on the Sri Lanka map of the excursion page */
+  coordinates?: { lat?: number | null; lng?: number | null };
   duration?: string;
   price?: number | null;
   currency?: string;
@@ -318,6 +372,8 @@ export interface Review {
   sourceUrl?: string;
   verified?: boolean;
   featured?: boolean;
+  /** Pulled live from the TripAdvisor Content API (not stored in the CMS). */
+  live?: boolean;
   tour?: { title: string; slug: string } | null;
 }
 
@@ -351,6 +407,7 @@ export interface TripAdvisorSummary {
   numReviews?: number;
   ratingImageUrl?: string;
   webUrl?: string;
+  writeReviewUrl?: string;
   reviews: { id: string; title: string; text: string; rating: number; publishedDate: string; url: string; user: { username: string; country?: string } }[];
 }
 
@@ -392,7 +449,19 @@ export interface PageSection {
   items?: { title?: string; role?: string; description?: string; icon?: string; image?: MediaAsset | null; url?: string }[];
   buttons?: LinkButton[];
   media?: MediaAsset | null;
-  settings?: { limit?: number; source?: "featured" | "latest" | "all"; theme?: "light" | "sand" | "forest" | "dark"; layout?: string; category?: string | null };
+  /** source "season" (tour sections): the seasonal category in season now – Down South Nov–Jun, East Coast Jul–Oct. */
+  settings?: {
+    limit?: number;
+    source?: "featured" | "latest" | "all" | "season";
+    theme?: "light" | "sand" | "forest" | "dark";
+    layout?: string;
+    category?: string | null;
+    /** Background image of a tour section: % of the section's height / width, side, and the part of the photo shown. */
+    backdropHeight?: number;
+    backdropWidth?: number;
+    backdropAlign?: "left" | "center" | "right";
+    backdropFocus?: "top" | "center" | "bottom";
+  };
   enabled?: boolean;
   order?: number;
   data?: unknown;
@@ -404,6 +473,8 @@ export interface CmsPage {
   title: string;
   subtitle?: string;
   heroImage?: MediaAsset | null;
+  /** Page-header videos; tours takes turns, destinations/excursions use the first video. */
+  heroVideos?: MediaAsset[];
   content?: string;
   seo?: Seo;
   isSystem?: boolean;
@@ -444,4 +515,11 @@ export interface ApiEnvelope<T> {
   meta?: PaginationMeta;
   errors?: { path: string; message: string }[];
   code?: string;
+}
+
+/** Award years are entered from verified Tripadvisor listing evidence, never inferred. */
+export interface TripAdvisorAward {
+  year: number;
+  name: string;
+  sourceUrl: string;
 }

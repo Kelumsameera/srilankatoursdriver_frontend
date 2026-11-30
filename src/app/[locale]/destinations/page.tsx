@@ -8,9 +8,6 @@ import {
   PageRenderer,
   hasActiveHero,
 } from "@/components/sections/PageRenderer";
-import { TransferRates } from "@/components/site/TransferRates";
-import { Breadcrumbs } from "@/components/site/Breadcrumbs";
-import { DotEyebrow } from "@/components/destinations/Eyebrow";
 import { DestinationsBrowser } from "@/components/destinations/DestinationsBrowser";
 import { PageBody } from "@/components/ui/PageBody";
 
@@ -55,76 +52,65 @@ export default async function DestinationsPage({
     getTranslations("common"),
   ]);
   const title = pageData?.page.title || t("destinationsLabel");
+  const hasPageHeroImage = Boolean(pageData?.page.heroImage?.url);
+  const hasSectionHero = Boolean(pageData && hasActiveHero(pageData.sections));
+  const heroVideos: { url: string; resourceType: "video" }[] =
+    (pageData?.page.heroVideos ?? []).filter((v): v is { url: string; resourceType: "video" } => Boolean(v?.url) && v?.resourceType === "video").length > 0
+      ? (pageData!.page.heroVideos!.filter((v): v is { url: string; resourceType: "video" } => Boolean(v?.url) && v?.resourceType === "video"))
+      : [
+          { url: "/videos/tours/sigiriya.mp4", resourceType: "video" },
+          { url: "/videos/tours/ella.mp4", resourceType: "video" },
+          { url: "/videos/tours/mirissa.mp4", resourceType: "video" },
+          { url: "/videos/tours/sri-lanka-fishing.mp4", resourceType: "video" },
+        ];
 
   return (
     <>
       {/* The page-level hero image selected in Admin takes priority over section heroes. */}
-      {pageData?.page.heroImage?.url ? (
+      {hasPageHeroImage ? (
         <PageHero
           title={title}
-          subtitle={pageData.page.subtitle}
-          image={pageData.page.heroImage}
+          subtitle={pageData?.page.subtitle}
+          image={pageData?.page.heroImage}
           banner="destinations"
           eyebrow={t("listEyebrow")}
+          videos={heroVideos}
         >
-          <PageBody content={pageData.page.content} disclosure={{ more: tCommon("readMore"), less: t("readLess") }} overlay />
+          <PageBody content={pageData?.page.content} disclosure={{ more: tCommon("readMore"), less: t("readLess") }} overlay />
         </PageHero>
-      ) : pageData && hasActiveHero(pageData.sections) ? (
+      ) : hasSectionHero ? (
         <PageRenderer
-          sections={pageData.sections}
+          sections={pageData?.sections ?? []}
           settings={settings}
           part="hero"
         />
       ) : (
-        <section
-          className="bg-white pb-10 pt-24 sm:pb-14 sm:pt-28"
-          aria-labelledby="destinations-title"
-        >
-          <div className="container-page">
-            <Breadcrumbs
-              locale={locale}
-              onLight
-              dots
-              label={t("breadcrumb")}
-              items={[{ label: tCommon("home"), href: "/" }, { label: title }]}
-            />
-            <div className="max-w-3xl py-6 sm:py-10" data-scroll-reveal>
-              <DotEyebrow>{t("listEyebrow")}</DotEyebrow>
-              <h1
-                id="destinations-title"
-                className="mt-5 font-display text-[clamp(1.85rem,7vw,3.75rem)] uppercase leading-[1.05] tracking-[0.04em] text-ink sm:tracking-[0.08em]"
-              >
-                {title}
-              </h1>
-              {(pageData ? pageData.page.subtitle : t("listIntro")) && (
-                <p className="mt-6 text-base leading-8 text-muted sm:text-lg">
-                  {pageData ? pageData.page.subtitle : t("listIntro")}
-                </p>
-              )}
-            </div>
-          </div>
-        </section>
+        <PageHero
+          title={title}
+          subtitle={pageData?.page.subtitle ?? t("listIntro")}
+          image={null}
+          banner="destinations"
+          eyebrow={t("listEyebrow")}
+          videos={heroVideos}
+        />
       )}
 
-      {!pageData?.page.heroImage?.url && <PageBody content={pageData?.page.content} disclosure={{ more: tCommon("readMore"), less: t("readLess") }} />}
+      {!hasPageHeroImage && <PageBody content={pageData?.page.content} disclosure={{ more: tCommon("readMore"), less: t("readLess") }} />}
 
       {/* CATEGORY FILTER + DESTINATION CARDS */}
-      <section className="border-t border-sand-200 bg-white pb-10 pt-5 sm:pb-24 sm:pt-10">
+      <section className="border-t border-sand-200 bg-surface pb-10 pt-5 sm:pb-24 sm:pt-10">
         <div className="container-page">
           {destinationList?.items.length ? (
             <DestinationsBrowser
               destinations={destinationList.items}
-              eagerFirstImage={!pageData?.page.heroImage?.url && !(pageData && hasActiveHero(pageData.sections))}
-              initialCategory={param(query, "category")}
+              eagerFirstImage={!hasPageHeroImage && !hasSectionHero}
+              initialLocation={param(query, "location")}
             />
           ) : (
             <EmptyState text={tCommon("noResults")} />
           )}
         </div>
       </section>
-
-      {/* TRANSFER RATES */}
-      <TransferRates settings={settings} collapsible />
 
       {/* EXTRA SECTIONS ADDED IN THE ADMIN (the hero is shown at the top) */}
       {pageData && (
