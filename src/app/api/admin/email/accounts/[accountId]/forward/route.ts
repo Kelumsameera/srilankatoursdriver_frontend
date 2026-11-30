@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:update", async (admin) => {
+  return emailRoute(request, "email:send", async (admin) => {
     const body = (await readJson(request)) as Omit<ForwardCommand, "accountId" | "confirmed" | "idempotencyKey"> & { confirmed?: boolean; idempotencyKey?: string };
     return forwardMessage(admin, {
       ...body,

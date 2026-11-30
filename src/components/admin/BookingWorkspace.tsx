@@ -5,6 +5,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/admin/api";
 import { useAuth } from "@/lib/admin/auth";
+import { patchBookingWithOverride } from "@/lib/admin/dispatch";
+import { PaymentCorrections } from "./PaymentCorrections";
 import { EntityForm } from "./form/EntityForm";
 import type { FormSection } from "./form/types";
 import { Card, ErrorBlock, LoadingBlock, StatusBadge } from "./ui";
@@ -260,10 +262,11 @@ export function BookingWorkspace({ id }: { id: string }) {
         readOnly={!can("bookings:update")}
         submitLabel="Save trip and dispatch"
         onSubmit={async (payload) => {
-          await api.patch(`/admin/bookings/${id}`, payload);
+          await patchBookingWithOverride(id, payload);
           await refresh();
         }}
       />
+      <PaymentCorrections id={id} currency={String(booking.currency)} payments={booking.payments ?? []} onSaved={refresh} />
       {can("bookings:update") && (
         <EntityForm
           key={paymentKey}

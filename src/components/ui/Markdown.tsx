@@ -1,6 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { cn } from "@/lib/utils";
+import { cleanHtml, HTML_MARKER } from "@/lib/rich-text";
 
 /**
  * Renders CMS Markdown safely: raw HTML is NOT rendered (react-markdown escapes it),
@@ -8,6 +9,7 @@ import { cn } from "@/lib/utils";
  */
 export function Markdown({ content, className }: { content?: string; className?: string }) {
   if (!content?.trim()) return null;
+  if (content.startsWith(HTML_MARKER)) return <div className={cn("prose-cms", className)} dangerouslySetInnerHTML={{ __html: cleanHtml(content.slice(HTML_MARKER.length)) }} />;
   return (
     <div className={cn("prose-cms", className)}>
       <ReactMarkdown

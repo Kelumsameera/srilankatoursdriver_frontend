@@ -29,11 +29,10 @@ export default async function OffersPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
 
-  const [pageData, tourList, settings, tCommon, tTour] = await Promise.all([
+  const [pageData, tourList, settings, tTour] = await Promise.all([
     getPage("offers", locale),
     getList("tours", { locale, limit: 9 }),
     getSiteSettings(locale),
-    getTranslations("common"),
     getTranslations("tour"),
   ]);
 

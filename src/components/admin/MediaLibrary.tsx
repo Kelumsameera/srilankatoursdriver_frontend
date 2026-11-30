@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Check, Copy, Film, ImagePlus, Pencil, RefreshCw, Search, Trash2, Upload } from "lucide-react";
-import { AdminApiError, adminRequest, api, errorMessage, qs } from "@/lib/admin/api";
+import { adminRequest, api, errorMessage, qs } from "@/lib/admin/api";
 import { MEDIA_FOLDERS, checkUploadFile, formatBytes, toAsset, uploadToCloudinary, type MediaFolder, type MediaRecord } from "@/lib/admin/upload";
 import { videoPoster } from "@/lib/cloudinary-loader";
 import { useAuth } from "@/lib/admin/auth";
@@ -29,6 +29,7 @@ export function MediaLibrary({ onPick, multiple, accept = "any", folder: default
   const [type, setType] = useState<"" | "image" | "video">(accept === "any" ? "" : accept);
   const [folder, setFolder] = useState<MediaFolder>(defaultFolder);
   const [filterFolder, setFilterFolder] = useState("");
+  const [unused, setUnused] = useState(false);
   const [selected, setSelected] = useState<MediaRecord[]>([]);
   const [uploads, setUploads] = useState<{ id: number; name: string; pct: number }[]>([]);
   const [editing, setEditing] = useState<MediaRecord | null>(null);
@@ -38,10 +39,11 @@ export function MediaLibrary({ onPick, multiple, accept = "any", folder: default
   const replaceInput = useRef<HTMLInputElement>(null);
   const uploadSeq = useRef(0);
 
-  const key = ["media", page, search, type, filterFolder];
+  const usage = useQuery({ queryKey: ["media-usage", editing?._id], queryFn: () => api.get<{ model: string; id: string; label: string; href: string }[]>(`/admin/media/${editing!._id}/usage`), enabled: !!editing });
+  const key = ["media", page, search, type, filterFolder, unused];
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: key,
-    queryFn: () => api.get<MediaRecord[]>(`/admin/media${qs({ page, limit: 24, search, resourceType: type, folder: filterFolder })}`),
+    queryFn: () => api.get<MediaRecord[]>(`/admin/media${qs({ page, limit: 24, search, resourceType: type, folder: filterFolder, unused: unused ? "true" : undefined })}`),
   });
 
   const upload = useCallback(
@@ -112,14 +114,7 @@ export function MediaLibrary({ onPick, multiple, accept = "any", folder: default
     if (!deleting) return;
     setBusy(true);
     try {
-      try {
-        await api.del(`/admin/media/${deleting._id}`);
-      } catch (err) {
-        // 409 = still used by content; the API lists where. Only delete after an explicit second confirmation.
-        if (!(err instanceof AdminApiError && err.status === 409)) throw err;
-        if (!window.confirm(`${err.message}\n\nDelete it anyway? Those places will show a placeholder.`)) return;
-        await api.del(`/admin/media/${deleting._id}?force=true`);
-      }
+      await api.del(`/admin/media/${deleting._id}`);
       toast.success("Deleted from Cloudinary and the media library");
       setDeleting(null);
       setEditing(null);
@@ -146,6 +141,7 @@ export function MediaLibrary({ onPick, multiple, accept = "any", folder: default
       }}
     >
       <div className="mb-4 flex flex-wrap items-end gap-2">
+        <label className="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" checked={unused} onChange={event => { setUnused(event.target.checked); setPage(1); }} />Unused images only</label>
         <div className="relative min-w-48 flex-1">
           <Search className="absolute start-3 top-2.5 h-4 w-4 text-slate-400" />
           <Input
@@ -305,7 +301,7 @@ export function MediaLibrary({ onPick, multiple, accept = "any", folder: default
         footer={
           <>
             {can("media:delete") && (
-              <Button variant="danger" className="me-auto" onClick={() => setDeleting(editing)}>
+              <Button variant="danger" className="me-auto" disabled={usage.isLoading || !!usage.error || !!usage.data?.data.length} onClick={() => setDeleting(editing)}>
                 <Trash2 className="h-4 w-4" /> Delete
               </Button>
             )}
@@ -386,6 +382,7 @@ export function MediaLibrary({ onPick, multiple, accept = "any", folder: default
               </div>
             </div>
             <div className="space-y-4">
+              <div className="rounded-lg border border-slate-200 p-3 text-sm"><strong>Used in {usage.data?.data.length ?? "..."} places</strong>{usage.error && <p role="alert">{errorMessage(usage.error)}</p>}<ul className="mt-2 space-y-2">{usage.data?.data.map(place => <li key={`${place.model}-${place.id}`}><a href={place.href} target="_blank" rel="noopener noreferrer" className="text-forest-700 underline">{place.label} ({place.model})</a></li>)}</ul>{!!usage.data?.data.length && <p className="mt-2 text-slate-500">In-use images cannot be deleted. Revisions and recoverable drafts also retain images.</p>}</div>
               <div>
                 <Label htmlFor="m-title">Title</Label>
                 <Input id="m-title" disabled={!canEdit} value={editing.title ?? ""} onChange={(e) => setEditing({ ...editing, title: e.target.value })} />

@@ -8,13 +8,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
-  return emailRoute(request, "contacts:read", async () => listAccounts(), { mutate: false });
+  return emailRoute(request, "email:read", async () => listAccounts(), { mutate: false });
 }
 
 export async function POST(request: Request) {
   return emailRoute(
     request,
-    "contacts:update",
+    "email:credentials",
     async (admin) => {
       const body = (await readJson(request)) as { provider?: string; emailAddress?: string; displayName?: string; password?: string; appendSent?: boolean };
       if (body.provider !== "titan") throw new Error("Gmail accounts are connected through Google OAuth");

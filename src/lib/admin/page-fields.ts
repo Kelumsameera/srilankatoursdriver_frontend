@@ -263,7 +263,8 @@ export const pageForm: FormSection[] = [
       { name: "subtitle", label: "Subtitle", type: "textarea", span: 2 },
       { name: "heroImage", label: "Header image", type: "media", folder: "pages", span: 2 },
       { name: "content", label: "Body text (optional)", type: "markdown" },
-      { name: "status", label: "Status", type: "select", options: [{ value: "published", label: "Published" }, { value: "draft", label: "Draft" }] },
+      { name: "status", label: "Status", type: "select", options: ["draft", "published", "scheduled", "archived"].map(value => ({ value, label: value })) },
+      { name: "scheduledAt", label: "Publish at (Asia/Colombo)", type: "datetime", showWhen: { field: "status", in: ["scheduled"] } },
     ],
   },
   {

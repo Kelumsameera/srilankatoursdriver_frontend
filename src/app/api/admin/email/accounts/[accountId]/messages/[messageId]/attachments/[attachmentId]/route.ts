@@ -1,17 +1,20 @@
 import { createProviderForAccount } from "@/lib/email/provider-factory";
-import { noStoreHeaders, requireEmailAdmin, jsonError } from "@/lib/email/auth";
+import { MAX_ATTACHMENT_DOWNLOAD_BYTES } from "@/lib/email/send";
+import { noStoreHeaders, requireEmailAdmin, jsonError, EmailModuleError } from "@/lib/email/auth";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function GET(request: Request, context: { params: Promise<{ accountId: string; messageId: string; attachmentId: string }> }) {
   try {
-    await requireEmailAdmin(request, "contacts:read");
+    await requireEmailAdmin(request, "email:read");
     const { accountId, messageId, attachmentId } = await context.params;
     const url = new URL(request.url);
     const provider = await createProviderForAccount(accountId);
     try {
       const attachment = await provider.getAttachment({ folder: url.searchParams.get("folder") ?? "INBOX", messageId: decodeURIComponent(messageId), attachmentId: decodeURIComponent(attachmentId) });
+      if (attachment.content.length > MAX_ATTACHMENT_DOWNLOAD_BYTES) return jsonError(new EmailModuleError(413, "Attachment exceeds safe download limit", "ATTACHMENT_TOO_LARGE"));
       return new Response(new Uint8Array(attachment.content), {
         headers: {
           ...noStoreHeaders(),

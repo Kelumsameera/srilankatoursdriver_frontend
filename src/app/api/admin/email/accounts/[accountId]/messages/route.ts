@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:read", async () => {
+  return emailRoute(request, "email:read", async () => {
     const url = new URL(request.url);
     const provider = await createProviderForAccount(accountId);
     try {

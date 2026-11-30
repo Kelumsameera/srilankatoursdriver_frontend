@@ -8,12 +8,12 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:read", async () => getSignature(accountId), { mutate: false });
+  return emailRoute(request, "email:read", async () => getSignature(accountId), { mutate: false });
 }
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:update", async () => {
+  return emailRoute(request, "email:signatures", async () => {
     const body = (await readJson(request)) as Omit<EmailSignature, "accountId">;
     return upsertSignature({ ...body, accountId });
   });

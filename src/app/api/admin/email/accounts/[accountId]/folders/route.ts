@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:read", async () => {
+  return emailRoute(request, "email:read", async () => {
     const provider = await createProviderForAccount(accountId);
     try {
       return await provider.listFolders();
@@ -19,7 +19,7 @@ export async function GET(request: Request, context: { params: Promise<{ account
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:update", async () => {
+  return emailRoute(request, "email:manage", async () => {
     const body = (await readJson(request)) as { name?: string };
     const provider = await createProviderForAccount(accountId);
     try {

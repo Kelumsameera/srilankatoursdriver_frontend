@@ -95,7 +95,8 @@ export function tailorMadeSchema(m: ValidationMessages) {
       travelers: z.object({
         adults: z.number({ error: m.required }).int().min(1, m.min(1)).max(100),
         children: optionalInt,
-        childAges: z.string().trim().max(120).optional(),
+        /** One numeric age per child (empty entries allowed); combined into a comma-separated string for the API. */
+        childAges: z.array(z.number().or(z.nan())).optional(),
       }),
       travel: z.object({
         arrivalDate: z.string().min(1, m.required),
@@ -119,6 +120,14 @@ export function tailorMadeSchema(m: ValidationMessages) {
         ctx.addIssue({ code: "custom", path: ["travel", "arrivalDate"], message: m.future });
       if (v.travel.arrivalDate && v.travel.departureDate && new Date(v.travel.departureDate) <= new Date(v.travel.arrivalDate))
         ctx.addIssue({ code: "custom", path: ["travel", "departureDate"], message: m.after });
+      // Any age that was entered must be a whole, non-negative number; blank per-child fields are allowed.
+      const childAges = v.travelers.childAges ?? [];
+      for (let i = 0; i < (v.travelers.children ?? 0); i++) {
+        const age = childAges[i];
+        if (age === undefined || (typeof age === "number" && Number.isNaN(age))) continue;
+        if (typeof age !== "number" || !Number.isInteger(age) || age < 0)
+          ctx.addIssue({ code: "custom", path: ["travelers", "childAges", i], message: m.min(0) });
+      }
     });
 }
 export type TailorMadeValues = z.input<ReturnType<typeof tailorMadeSchema>>;

@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string; messageId: string }> }) {
   const { accountId, messageId } = await context.params;
-  return emailRoute(request, "contacts:update", async (admin) => {
+  return emailRoute(request, "email:send", async (admin) => {
     const body = (await readJson(request)) as Partial<Omit<ResendCommand, "accountId" | "messageId" | "confirmed" | "idempotencyKey">> & { confirmed?: boolean; idempotencyKey?: string };
     return resendMessage(admin, {
       accountId,

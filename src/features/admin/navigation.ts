@@ -41,6 +41,8 @@ export interface NavGroup {
 
 // Sidebar sections, top to bottom: daily work first, then content, then website settings
 export const ADMIN_NAV: NavGroup[] = [
+  { section: "Content", label: "Trash", icon: FileText, href: "/admin/trash" },
+  { section: "Content", label: "Bulk tour prices", icon: Map, href: "/admin/bulk-tour-prices", perm: "tours:read" },
   // OVERVIEW
   { section: "Overview", label: "Dashboard", icon: LayoutDashboard, href: "/admin", perm: "dashboard:read" },
   { section: "Overview", label: "Analytics", icon: BarChart3, href: "/admin/analytics", perm: "analytics:read" },
@@ -59,18 +61,17 @@ export const ADMIN_NAV: NavGroup[] = [
     section: "Email",
     label: "Email Management",
     icon: Mail,
-    href: "/admin/email",
     perm: "contacts:read",
     children: [
       { label: "Inbox", href: "/admin/email?folder=INBOX", perm: "contacts:read" },
       { label: "Sent", href: "/admin/email?folder=SENT", perm: "contacts:read" },
       { label: "Drafts", href: "/admin/email?folder=DRAFT", perm: "contacts:read" },
+      { label: "Saved drafts", href: "/admin/email?folder=LOCAL_DRAFTS", perm: "contacts:read" },
       { label: "Starred", href: "/admin/email?folder=STARRED", perm: "contacts:read" },
       { label: "Archive", href: "/admin/email?folder=ARCHIVE", perm: "contacts:read" },
       { label: "Spam", href: "/admin/email?folder=SPAM", perm: "contacts:read" },
       { label: "Trash", href: "/admin/email?folder=TRASH", perm: "contacts:read" },
       { label: "All Mail", href: "/admin/email?folder=ALL", perm: "contacts:read" },
-      { label: "Custom folders and labels", href: "/admin/email", perm: "contacts:read" },
       { label: "Email Templates", href: "/admin/email/templates", perm: "contacts:read" },
       { label: "Email Signatures", href: "/admin/email/signatures", perm: "contacts:read" },
       { label: "Email Settings", href: "/admin/email/settings", perm: "contacts:update" },

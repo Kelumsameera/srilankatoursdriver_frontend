@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:update", async () => {
+  return emailRoute(request, "email:credentials", async () => {
     const provider = await createProviderForAccount(accountId);
     try {
       const result = await provider.testConnection();

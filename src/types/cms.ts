@@ -237,6 +237,7 @@ export interface GroupPrice {
 }
 
 export interface Tour {
+  seasonalPrices?: import("@/lib/seasonal-price").SeasonalPrice[];
   _id: string;
   title: string;
   slug: string;

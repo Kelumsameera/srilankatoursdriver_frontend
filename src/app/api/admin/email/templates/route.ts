@@ -8,11 +8,11 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const url = new URL(request.url);
-  return emailRoute(request, "contacts:read", async () => listTemplates(url.searchParams.get("accountId") ?? undefined), { mutate: false });
+  return emailRoute(request, "email:read", async () => listTemplates(url.searchParams.get("accountId") ?? undefined), { mutate: false });
 }
 
 export async function POST(request: Request) {
-  return emailRoute(request, "contacts:update", async () => {
+  return emailRoute(request, "email:templates", async () => {
     const body = (await readJson(request)) as Omit<EmailTemplate, "id" | "createdAt" | "updatedAt" | "variables"> & { variables?: string[] };
     return createTemplate(body);
   });

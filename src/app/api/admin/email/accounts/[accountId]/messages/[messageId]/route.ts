@@ -1,5 +1,5 @@
 import { createProviderForAccount } from "@/lib/email/provider-factory";
-import { readJson } from "@/lib/email/auth";
+import { readJson, hasEmailCapability } from "@/lib/email/auth";
 import { emailRoute } from "@/lib/email/route-helpers";
 import { classifyEmail } from "@/lib/email/classify";
 
@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, context: { params: Promise<{ accountId: string; messageId: string }> }) {
   const { accountId, messageId } = await context.params;
-  return emailRoute(request, "contacts:read", async () => {
+  return emailRoute(request, "email:read", async () => {
     const url = new URL(request.url);
     const provider = await createProviderForAccount(accountId);
     try {
@@ -22,7 +22,7 @@ export async function GET(request: Request, context: { params: Promise<{ account
 
 export async function PATCH(request: Request, context: { params: Promise<{ accountId: string; messageId: string }> }) {
   const { accountId, messageId } = await context.params;
-  return emailRoute(request, "contacts:update", async () => {
+  return emailRoute(request, "email:manage", async (admin) => {
     const body = (await readJson(request)) as { action?: string; folder?: string; destination?: string; read?: boolean; starred?: boolean; spam?: boolean; confirmed?: boolean };
     const folder = body.folder ?? "INBOX";
     const id = decodeURIComponent(messageId);
@@ -51,6 +51,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ accou
           await provider.restoreMessage({ folder, id });
           break;
         case "delete":
+          if (!hasEmailCapability(admin, "email:delete")) throw new Error("Missing permission: email:delete");
           if (body.confirmed !== true) throw new Error("Permanent deletion requires explicit confirmation");
           await provider.deleteMessage({ folder, id });
           break;

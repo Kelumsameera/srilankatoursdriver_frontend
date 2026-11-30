@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 export async function PATCH(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:update", async () => {
+  return emailRoute(request, "email:manage", async () => {
     const body = (await readJson(request)) as Partial<EmailNotificationPreferences>;
     await updateAccountPreferences(accountId, body);
     return { updated: true };

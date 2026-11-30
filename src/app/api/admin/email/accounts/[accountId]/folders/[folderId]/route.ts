@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function PATCH(request: Request, context: { params: Promise<{ accountId: string; folderId: string }> }) {
   const { accountId, folderId } = await context.params;
-  return emailRoute(request, "contacts:update", async () => {
+  return emailRoute(request, "email:manage", async () => {
     const body = (await readJson(request)) as { name?: string };
     const provider = await createProviderForAccount(accountId);
     try {
@@ -21,7 +21,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ accou
 
 export async function DELETE(request: Request, context: { params: Promise<{ accountId: string; folderId: string }> }) {
   const { accountId, folderId } = await context.params;
-  return emailRoute(request, "contacts:update", async () => {
+  return emailRoute(request, "email:manage", async () => {
     const provider = await createProviderForAccount(accountId);
     try {
       await provider.deleteFolder(decodeURIComponent(folderId));
