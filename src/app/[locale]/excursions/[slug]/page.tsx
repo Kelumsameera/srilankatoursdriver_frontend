@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-// eslint-disable-next-line @typescript-eslint/no-deprecated
+
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { MapPin, Navigation } from "lucide-react";
 import { getDetail, getPage, getSiteSettings } from "@/lib/api/server";
@@ -54,7 +54,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function ExcursionDetailPage({ params }: Readonly<Props>) {
   const { locale, slug } = await params;
   // Tells next-intl which language this page is rendered in
-  // eslint-disable-next-line @typescript-eslint/no-deprecated
+
   setRequestLocale(locale);
 
   const [data, listingPage, settings, t, tCommon, tTour, tDestination] = await Promise.all([
