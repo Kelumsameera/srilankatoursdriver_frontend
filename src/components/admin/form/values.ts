@@ -12,8 +12,7 @@ const toDateTimeInput = (v: unknown) => {
   if (!v) return "";
   const d = new Date(String(v));
   if (Number.isNaN(d.getTime())) return "";
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return new Date(d.getTime() + 330 * 60000).toISOString().slice(0, 16);
 };
 
 function refId(v: unknown): string {
@@ -94,7 +93,7 @@ export function fromFormValues(fields: FieldDef[], values: Rec = {}): Rec {
       }
       case "date":
       case "datetime":
-        out[f.name] = v ? new Date(String(v)).toISOString() : null;
+        out[f.name] = v ? new Date(f.type === "datetime" ? `${String(v)}:00+05:30` : String(v)).toISOString() : null;
         break;
       case "tags":
       case "list":

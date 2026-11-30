@@ -12,6 +12,23 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Exclude obsolete archives, local caches, temporary Codex attachments and generated artifacts
+    "_archive/**",
+    "**/_archive/**",
+    ".codex-attachments/**",
+    "**/.codex-attachments/**",
+    "**/.cache",
+    "**/.cache/**",
+    ".turbo/**",
+    "**/.turbo/**",
+    "dist/**",
+    "**/dist/**",
+    "*.parcel-cache",
+    "*.tmp",
+    "*.temp",
+    "*.zip",
+    "*.tgz",
+    "*.tar.gz",
   ]),
 ]);
 

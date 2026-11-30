@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   return emailRoute(
     request,
-    "contacts:update",
+    "email:ai",
     async () => generateEmailAssistance((await readJson(request)) as EmailAiInput),
     { rateLimit: { key: "email-ai", limit: 20, windowMs: 60_000 } },
   );

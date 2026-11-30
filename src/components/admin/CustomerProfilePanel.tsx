@@ -50,6 +50,7 @@ export function CustomerProfilePanel({
   const { can } = useAuth();
   const [merge, setMerge] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const mergeCapability = useQuery({ queryKey: ["merge-capability"], queryFn: () => api.get<{ available: boolean; message: string }>("/admin/customers/merge-capability") });
   const query = useQuery({
     queryKey: ["customer-profile", endpoint],
     queryFn: () => api.get<Profile>(endpoint),
@@ -181,7 +182,8 @@ export function CustomerProfilePanel({
           </p>
         )}
       </Card>
-      {can("customers:update") &&
+      {mergeCapability.data?.data.available === false && <Card title="Customer merging unavailable"><p className="text-sm">{mergeCapability.data.data.message}</p></Card>}
+      {mergeCapability.data?.data.available && can("customers:update") &&
       can("customers:delete") &&
       !customer.mergedInto &&
       !customer.mergedIntoEmail ? (

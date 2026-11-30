@@ -7,12 +7,12 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:read", async () => listDrafts(accountId), { mutate: false });
+  return emailRoute(request, "email:read", async () => listDrafts(accountId), { mutate: false });
 }
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:update", async () => {
+  return emailRoute(request, "email:manage", async () => {
     const body = (await readJson(request)) as Omit<DraftInput, "accountId">;
     return saveDraft({ ...body, accountId });
   });

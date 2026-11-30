@@ -8,8 +8,20 @@ import { recordEmailAudit } from "./audit";
 import type { EmailAdmin } from "./auth";
 import type { EmailAddress, SendEmailAttachment, SendEmailInput, SendEmailResult } from "./types";
 
-export const MAX_ATTACHMENT_FILES = 25;
-export const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+function positiveIntEnv(name: string, fallback: number): number {
+  const raw = process.env[name];
+  if (!raw) return fallback;
+  const value = Number(raw);
+  if (!Number.isInteger(value) || value <= 0) throw new Error(`${name} must be a positive integer`);
+  return value;
+}
+
+/** Conservative defaults leave room for multipart fields under Vercel's 4.5 MB body cap; actual plan/provider limits still apply. */
+export const MAX_ATTACHMENT_FILES = positiveIntEnv("EMAIL_MAX_ATTACHMENT_FILES", 10);
+export const MAX_ATTACHMENT_BYTES = positiveIntEnv("EMAIL_MAX_ATTACHMENT_BYTES", 1_000_000);
+export const MAX_ATTACHMENT_TOTAL_BYTES = positiveIntEnv("EMAIL_MAX_ATTACHMENT_TOTAL_BYTES", 2_000_000);
+export const MAX_REQUEST_BYTES = positiveIntEnv("EMAIL_MAX_REQUEST_BYTES", 4_000_000);
+export const MAX_ATTACHMENT_DOWNLOAD_BYTES = positiveIntEnv("EMAIL_MAX_ATTACHMENT_DOWNLOAD_BYTES", 3_000_000);
 
 export interface SendEmailCommand {
   accountId: string;
@@ -104,7 +116,8 @@ function sanitizeAttachments(attachments: SendEmailAttachment[]): SendEmailAttac
     const content = Buffer.isBuffer(attachment.content) ? attachment.content : Buffer.from(attachment.content);
     total += content.length;
     if (content.length === 0) throw new Error("Empty attachments are not allowed");
-    if (total > MAX_ATTACHMENT_BYTES) throw new Error(`Attachments exceed ${MAX_ATTACHMENT_BYTES} bytes`);
+    if (content.length > MAX_ATTACHMENT_BYTES) throw new Error(`Attachment exceeds per-file limit of ${MAX_ATTACHMENT_BYTES} bytes`);
+    if (total > MAX_ATTACHMENT_TOTAL_BYTES) throw new Error(`Attachments exceed total limit of ${MAX_ATTACHMENT_TOTAL_BYTES} bytes`);
     return { filename: safeAttachmentFilename(attachment.filename), contentType: safeContentType(attachment.contentType), content, ...(attachment.cid ? { cid: safeHeaderValue(attachment.cid, 998) } : {}), ...(attachment.inline ? { inline: true } : {}) };
   });
 }

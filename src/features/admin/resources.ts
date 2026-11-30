@@ -34,7 +34,7 @@ export interface AdminResource {
 }
 
 const opt = (...values: string[]) => values.map((v) => ({ value: v, label: v.charAt(0).toUpperCase() + v.slice(1) }));
-const STATUS = opt("draft", "published", "archived");
+const STATUS = opt("draft", "published", "scheduled", "archived");
 
 const seo: FieldDef = {
   name: "seo",
@@ -54,6 +54,7 @@ const seo: FieldDef = {
 };
 
 const publishing = (statusOptions = STATUS): FieldDef[] => [
+  { name: "scheduledAt", label: "Publish at (Asia/Colombo)", type: "datetime", showWhen: { field: "status", in: ["scheduled"] } },
   { name: "status", label: "Status", type: "select", options: statusOptions },
   { name: "order", label: "Order", type: "number", hint: "lower = first" },
   { name: "featured", label: "Featured", type: "switch", hint: "Show on the homepage / highlighted" },
@@ -813,3 +814,26 @@ RESOURCES.drivers = {
   columns: [{ key: "name", label: "Name" }, { key: "phone", label: "Phone" }, { key: "active", label: "Active", kind: "bool" }],
   defaults: { active: true }, sections: [{ title: "Driver details", fields: [{ name: "name", label: "Name", type: "text", required: true }, { name: "phone", label: "Phone", type: "text" }, { name: "whatsapp", label: "WhatsApp", type: "text" }, { name: "languages", label: "Languages", type: "tags" }, { name: "licenseNumber", label: "License number", type: "text" }, { name: "photo", label: "Photo", type: "media", folder: "general" }, { name: "active", label: "Active", type: "switch" }] }],
 };
+
+// One publishing vocabulary across the CMS; legacy review states remain selectable.
+for (const key of ["tours", "destinations", "excursions", "vehicles", "blog", "faqs", "reviews", "testimonials"]) {
+  const resource = RESOURCES[key];
+  resource.statusOptions = ["draft", "published", "scheduled", "archived", ...(key === "reviews" || key === "testimonials" ? ["pending", "rejected"] : [])];
+  for (const section of resource.sections) {
+    for (const field of section.fields) if (field.name === "status" && field.type === "select") field.options = opt(...resource.statusOptions);
+    if (section.fields.some(field => field.name === "status") && !section.fields.some(field => field.name === "scheduledAt")) section.fields.push({ name: "scheduledAt", label: "Publish at (Asia/Colombo)", type: "datetime", showWhen: { field: "status", in: ["scheduled"] } });
+  }
+}
+const tourFields = RESOURCES.tours.sections.flatMap(section => section.fields);
+const pickTour = (...names: string[]) => tourFields.filter(field => names.includes(field.name));
+const itineraryField = tourFields.find(field => field.name === "itinerary");
+if (itineraryField?.type === "objectList") itineraryField.fields.push({ name: "destinations", label: "Destinations visited", type: "relation", endpoint: "/admin/destinations", labelKey: "name", multiple: true, span: 2 });
+RESOURCES.tours.sections = [
+  { title: "Basics", fields: pickTour("title", "slug", "category", "shortDescription", "description", "durationDays", "durationNights", "startLocation", "endLocation", "tourType", "difficulty", "groupSize", "destinations", "status", "scheduledAt", "order", "featured") },
+  { title: "Itinerary", columns: 1, description: "Add days and drag their headers to reorder. Arrow buttons also work with a keyboard.", fields: pickTour("itinerary", "hotels", "driver") },
+  { title: "Pricing", fields: [...pickTour("price", "currency", "priceNote", "groupPrices", "vehicle"), { name: "seasonalPrices", label: "Seasonal prices", type: "objectList", itemTitle: "name", addLabel: "Add seasonal range", hint: "Applied to the trip start date. Avoid overlapping ranges for the same vehicle/group. A fixed price replaces the group total; percent/fixed adjustments modify it.", fields: [{ name: "name", label: "Season name", type: "text", placeholder: "Peak season" }, { name: "from", label: "From date", type: "date", required: true }, { name: "to", label: "Until date", type: "date", required: true }, { name: "mode", label: "Calculation", type: "select", options: [{ value: "percent", label: "Percentage adjustment" }, { value: "fixed", label: "Fixed amount adjustment" }, { value: "price", label: "Replacement group price" }] }, { name: "amount", label: "Amount / percentage", type: "number", required: true }, { name: "vehicle", label: "Vehicle (blank = all)", type: "text" }, { name: "persons", label: "Travellers (blank = all)", type: "number", min: 1, nullable: true }] }] },
+  { title: "Inclusions", fields: [...pickTour("highlights", "included", "excluded", "faqs"), { name: "relatedTours", label: "Related tours", type: "relation", endpoint: "/admin/tours", labelKey: "title", multiple: true, span: 2 }] },
+  { title: "Media", fields: pickTour("heroMedia", "gallery") },
+  { title: "SEO", fields: pickTour("seo") },
+  { title: "Translations", fields: [] },
+];

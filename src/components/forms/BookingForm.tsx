@@ -16,6 +16,7 @@ import { useValidationMessages } from "./useValidationMessages";
 import { formatPrice } from "@/lib/utils";
 import { groupPriceFor, maxGroupSize, tripEndDate } from "@/lib/group-price";
 import type { GroupPrice } from "@/types/cms";
+import { seasonalPrice, type SeasonalPrice } from "@/lib/seasonal-price";
 
 interface Option {
   id: string;
@@ -28,6 +29,7 @@ interface TourOption extends Option {
   family?: string;
   currency?: string;
   groupPrices?: GroupPrice[];
+  seasonalPrices?: SeasonalPrice[];
 }
 
 interface Props {
@@ -81,7 +83,8 @@ export function BookingForm({ tours, excursions, vehicles, initial }: Props) {
   const persons = count(adults) + count(children);
   const pricingVehicle = useWatch({ control, name: "pricingVehicle" });
   const pricingVehicles = [...new Set((priced?.groupPrices ?? []).filter((row) => row.persons === persons && row.vehicle).map((row) => row.vehicle!))];
-  const priceRow = groupPriceFor(priced?.groupPrices, persons, pricingVehicle);
+  const baseRow = groupPriceFor(priced?.groupPrices, persons, pricingVehicle);
+  const priceRow = baseRow ? { ...baseRow, price: seasonalPrice(baseRow.price, priced?.seasonalPrices, startDate, persons, baseRow.vehicle) } : undefined;
   const maxPersons = maxGroupSize(priced?.groupPrices);
   const money = (amount: number) => formatPrice(amount, priced?.currency ?? "USD", locale);
 

@@ -1,16 +1,6 @@
 "use client";
 
-import {
-  forwardRef,
-  useEffect,
-  useId,
-  useRef,
-  type ButtonHTMLAttributes,
-  type InputHTMLAttributes,
-  type ReactNode,
-  type SelectHTMLAttributes,
-  type TextareaHTMLAttributes,
-} from "react";
+import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -24,27 +14,28 @@ const variants: Record<Variant, string> = {
   danger: "bg-red-600 text-white hover:bg-red-700",
 };
 
-export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; size?: "sm" | "md" }>(
-  function Button({ variant = "primary", loading, size = "md", className, children, disabled, type = "button", ...props }, ref) {
-    return (
-      <button
-        ref={ref}
-        type={type}
-        disabled={disabled || loading}
-        className={cn(
-          "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-600 disabled:cursor-not-allowed disabled:opacity-50",
-          size === "sm" ? "min-h-9 px-3 py-2 text-xs" : "min-h-11 px-5 py-2.5 text-sm",
-          variants[variant],
-          className,
-        )}
-        {...props}
-      >
-        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-        {children}
-      </button>
-    );
-  },
-);
+export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean; size?: "sm" | "md" }>(function Button(
+  { variant = "primary", loading, size = "md", className, children, disabled, type = "button", ...props },
+  ref,
+) {
+  return (
+    <button
+      ref={ref}
+      type={type}
+      disabled={disabled || loading}
+      className={cn(
+        "inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest-600 disabled:cursor-not-allowed disabled:opacity-50",
+        size === "sm" ? "min-h-9 px-3 py-2 text-xs" : "min-h-11 px-5 py-2.5 text-sm",
+        variants[variant],
+        className,
+      )}
+      {...props}
+    >
+      {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+      {children}
+    </button>
+  );
+});
 
 const control =
   "min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-forest-600 focus:outline-none focus:ring-2 focus:ring-forest-600/15 disabled:bg-slate-50 aria-[invalid=true]:border-red-500";
@@ -85,7 +76,7 @@ export function Switch({ checked, onChange, label, disabled, id }: { checked: bo
         onClick={() => onChange(!checked)}
         className={cn("relative h-5 w-9 shrink-0 rounded-full transition-colors", checked ? "bg-forest-600" : "bg-slate-300")}
       >
-        <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", checked ? "start-[18px]" : "start-0.5")} />
+        <span className={cn("absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all", checked ? "inset-s-4.5" : "inset-s-0.5")} />
       </button>
       {label && <span className="text-slate-700">{label}</span>}
     </label>
@@ -129,18 +120,17 @@ const badgeTones: Record<string, string> = {
 
 export function StatusBadge({ status }: { status?: string | boolean }) {
   const s = typeof status === "boolean" ? (status ? "enabled" : "disabled") : (status ?? "");
-  const tone =
-    ["published", "enabled", "active", "confirmed", "completed", "replied", "up_to_date"].includes(s)
-      ? "green"
-      : ["draft", "disabled", "archived", "closed", "read"].includes(s)
-        ? "gray"
-        : ["pending", "scheduled", "quoted", "processing", "contacted", "outdated"].includes(s)
-          ? "amber"
-          : ["cancelled", "rejected", "suspended", "missing"].includes(s)
-            ? "red"
-            : s === "new"
-              ? "blue"
-              : "violet";
+  const tone = ["published", "enabled", "active", "confirmed", "completed", "replied", "up_to_date"].includes(s)
+    ? "green"
+    : ["draft", "disabled", "archived", "closed", "read"].includes(s)
+      ? "gray"
+      : ["pending", "scheduled", "quoted", "processing", "contacted", "outdated"].includes(s)
+        ? "amber"
+        : ["cancelled", "rejected", "suspended", "missing"].includes(s)
+          ? "red"
+          : s === "new"
+            ? "blue"
+            : "violet";
   return <span className={cn("inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium capitalize ring-1 ring-inset", badgeTones[tone])}>{s.replace(/_/g, " ")}</span>;
 }
 
@@ -194,7 +184,23 @@ export function Empty({ children }: { children: ReactNode }) {
 const modalStack: symbol[] = [];
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function Modal({ open, onClose, title, children, wide, footer, drawer = false }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; footer?: ReactNode; drawer?: boolean }) {
+export function Modal({
+  open,
+  onClose,
+  title,
+  children,
+  wide,
+  footer,
+  drawer = false,
+}: {
+  open: boolean;
+  onClose: () => void;
+  title: string;
+  children: ReactNode;
+  wide?: boolean;
+  footer?: ReactNode;
+  drawer?: boolean;
+}) {
   const t = useTranslations("common");
   const dialog = useRef<HTMLDivElement>(null);
   const titleId = useId();
@@ -240,7 +246,7 @@ export function Modal({ open, onClose, title, children, wide, footer, drawer = f
 
   if (!open) return null;
   return (
-    <div className={cn("fixed inset-0 z-[60] flex overflow-y-auto bg-slate-900/50", drawer ? "justify-end" : "items-start justify-center p-4 sm:p-8")} onMouseDown={onClose}>
+    <div className={cn("fixed inset-0 z-60 flex overflow-y-auto bg-slate-900/50", drawer ? "justify-end" : "items-start justify-center p-4 sm:p-8")} onMouseDown={onClose}>
       <div
         ref={dialog}
         role="dialog"
@@ -336,10 +342,7 @@ export function Tabs<T extends string>({ value, onChange, tabs }: { value: T; on
           role="tab"
           aria-selected={value === t.value}
           onClick={() => onChange(t.value)}
-          className={cn(
-            "-mb-px border-b-2 px-3 py-2 text-sm font-medium",
-            value === t.value ? "border-forest-700 text-forest-800" : "border-transparent text-slate-500 hover:text-slate-800",
-          )}
+          className={cn("-mb-px border-b-2 px-3 py-2 text-sm font-medium", value === t.value ? "border-forest-700 text-forest-800" : "border-transparent text-slate-500 hover:text-slate-800")}
         >
           {t.label}
         </button>

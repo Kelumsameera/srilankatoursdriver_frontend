@@ -121,6 +121,7 @@ export function ResourceList({ resource }: { resource: AdminResource }) {
           )
         }
       />
+      {["tours", "destinations", "excursions", "vehicles", "blog", "faqs", "reviews"].includes(resource.key) && <div className="mb-4"><Link href={`/admin/trash?module=${resource.key}`} className="text-sm text-forest-700 underline">Open {resource.title.toLowerCase()} Trash</Link></div>}
       <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white p-4">
         <div className="relative min-w-56 flex-1">
           <Search className="pointer-events-none absolute start-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />

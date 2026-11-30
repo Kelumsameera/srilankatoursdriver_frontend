@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { LocationPicker } from "./LocationPicker";
+import { RichTextEditor } from "./RichTextEditor";
 import { useController, useFieldArray, useFormContext, useWatch, type FieldValues } from "react-hook-form";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, Copy, Plus, Trash2 } from "lucide-react";
@@ -15,30 +16,6 @@ import type { MediaAsset } from "@/types/cms";
 
 function getError(errors: unknown, path: string): string | undefined {
   return (getPath(errors, path) as { message?: string } | undefined)?.message;
-}
-
-/** Markdown editor with live preview toggle. */
-function MarkdownInput({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
-  const [preview, setPreview] = useState(false);
-  const [Md, setMd] = useState<null | typeof import("@/components/ui/Markdown").Markdown>(null);
-  useEffect(() => {
-    if (preview && !Md) void import("@/components/ui/Markdown").then((m) => setMd(() => m.Markdown));
-  }, [preview, Md]);
-  return (
-    <div className="overflow-hidden rounded-lg border border-slate-300">
-      <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-2 py-1 text-xs">
-        <span className="text-slate-500">Markdown: **bold**, _italic_, ## Heading, - list, [link](https://…)</span>
-        <button type="button" className="rounded px-2 py-0.5 font-medium text-forest-700 hover:bg-white" onClick={() => setPreview((p) => !p)}>
-          {preview ? "Edit" : "Preview"}
-        </button>
-      </div>
-      {preview ? (
-        <div className="max-h-96 min-h-32 overflow-auto bg-white p-4">{Md ? <Md content={value} /> : null}</div>
-      ) : (
-        <textarea id={id} className="block min-h-48 w-full resize-y p-3 font-mono text-sm focus:outline-none" value={value ?? ""} onChange={(e) => onChange(e.target.value)} />
-      )}
-    </div>
-  );
 }
 
 function TagsInput({ value, onChange, id, placeholder }: { value: string[]; onChange: (v: string[]) => void; id: string; placeholder?: string }) {
@@ -141,6 +118,7 @@ function ObjectList({ field, path }: { field: Extract<FieldDef, { type: "objectL
   const { control, watch } = useFormContext();
   const { fields, append, remove, move, insert } = useFieldArray({ control, name: path });
   const [open, setOpen] = useState<Record<string, boolean>>({});
+  const [dragIndex, setDragIndex] = useState<number | null>(null);
   const items = watch(path) as Record<string, unknown>[] | undefined;
   return (
     <div className="space-y-2">
@@ -148,8 +126,8 @@ function ObjectList({ field, path }: { field: Extract<FieldDef, { type: "objectL
         const title = String(items?.[i]?.[field.itemTitle ?? "title"] ?? "") || `Item ${i + 1}`;
         const isOpen = open[item.id] ?? false;
         return (
-          <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50/60">
-            <div className="flex items-center gap-2 px-3 py-2">
+          <div key={item.id} className="rounded-lg border border-slate-200 bg-slate-50/60" onDragOver={event => event.preventDefault()} onDrop={event => { event.preventDefault(); if (dragIndex !== null && dragIndex !== i) { move(dragIndex, i); } setDragIndex(null); }}>
+            <div className="flex items-center gap-2 px-3 py-2" draggable onDragStart={() => setDragIndex(i)} onDragEnd={() => setDragIndex(null)}>
               <button type="button" className="flex flex-1 items-center gap-2 text-start text-sm font-medium text-slate-700" onClick={() => setOpen((o) => ({ ...o, [item.id]: !isOpen }))}>
                 {isOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
                 <span className="truncate">{title}</span>
@@ -231,7 +209,7 @@ function ControlledField({ field, path, id, error }: { field: FieldDef; path: st
   let input: ReactNode = null;
   switch (field.type) {
     case "markdown":
-      input = <MarkdownInput id={id} value={ctrl.value as string} onChange={ctrl.onChange} />;
+      input = <RichTextEditor id={id} value={ctrl.value as string} onChange={ctrl.onChange} />;
       break;
     case "color":
       input = (

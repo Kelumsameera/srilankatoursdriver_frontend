@@ -14,6 +14,7 @@ import { EntityForm } from "./form/EntityForm";
 import { Card, ErrorBlock, LoadingBlock, PageHeader, StatusBadge } from "./ui";
 import { cn, formatDate } from "@/lib/utils";
 import { STATE_DOT, TranslationPanel, entityTranslationsQuery } from "./TranslationPanel";
+import { CmsVersionTools } from "./CmsVersionTools";
 
 type Row = Record<string, unknown> & { _id: string };
 
@@ -56,6 +57,8 @@ export function ResourceEditor({ resource, id }: { resource: AdminResource; id: 
   const qc = useQueryClient();
   const { can } = useAuth();
   const isNew = id === "new";
+  const isTour = resource.key === "tours";
+  const isCms = ["tours", "destinations", "excursions", "vehicles", "blog", "faqs", "reviews"].includes(resource.key);
   const base = `/admin/content/${resource.key}`;
   const p = resource.permission;
   const [lang, setLang] = useState("en");
@@ -117,12 +120,17 @@ export function ResourceEditor({ resource, id }: { resource: AdminResource; id: 
           </>
         }
       />
-      {showLanguages && <LanguageTabs type={resource.translationType!} id={id} value={lang} onChange={setLang} />}
-      {showLanguages && lang !== "en" && <TranslationPanel type={resource.translationType!} id={id} locale={lang} />}
+      {isCms && !isNew && item && <CmsVersionTools module={resource.key} id={id} current={item} onRestore={() => refetch()} />}
+      {showLanguages && !isTour && <LanguageTabs type={resource.translationType!} id={id} value={lang} onChange={setLang} />}
+      {showLanguages && !isTour && lang !== "en" && <TranslationPanel type={resource.translationType!} id={id} locale={lang} />}
       {/* The English form stays mounted while another language is open, so unsaved edits are kept. */}
-      <div hidden={lang !== "en"}>
+      <div hidden={!isTour && lang !== "en"}>
         <EntityForm
           sections={resource.sections}
+          tabbed={isTour}
+          liveTourPrice={isTour}
+          autosave={isCms ? { endpoint: `/admin/cms/${resource.key}/${id}/draft`, baseVersion: Number(item?.contentVersion ?? 0) } : undefined}
+          sectionContent={isTour ? { Translations: showLanguages ? <><LanguageTabs type={resource.translationType!} id={id} value={lang} onChange={setLang} />{lang !== "en" ? <TranslationPanel type={resource.translationType!} id={id} locale={lang} /> : <p className="text-sm text-slate-500">English is the source. Choose a language to edit its translation.</p>}</> : <p className="text-sm text-slate-500">Save the tour first to edit translations.</p> } : undefined}
           initial={item}
           onSubmit={save}
           readOnly={!can(isNew ? `${p}:create` : `${p}:update`)}

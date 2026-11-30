@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   try {
-    const admin = await requireEmailAdmin(request, "contacts:update");
+    const admin = await requireEmailAdmin(request, "email:credentials");
     const url = new URL(request.url);
     const state = url.searchParams.get("state") ?? "";
     const code = url.searchParams.get("code") ?? "";

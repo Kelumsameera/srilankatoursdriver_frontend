@@ -111,3 +111,8 @@ export function safeEqual(a: string, b: string): boolean {
 export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString("base64url");
 }
+
+/** Generate a 32-byte key without printing or persisting it. Set EMAIL_ENCRYPTION_KEY in a secret manager. */
+export function generateEmailEncryptionKey(): string {
+  return randomBytes(32).toString("base64");
+}

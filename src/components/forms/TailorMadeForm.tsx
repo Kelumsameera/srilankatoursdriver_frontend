@@ -26,6 +26,20 @@ import { track } from "@/lib/analytics";
 import { useValidationMessages } from "./useValidationMessages";
 
 const STEPS = ["trip", "holiday", "stay", "dates", "requirements", "contact"] as const;
+
+/** How many per-child age inputs to show for the entered number of children. */
+const childCount = (n: number | undefined) => (typeof n === "number" && Number.isFinite(n) ? Math.max(0, Math.floor(n)) : 0);
+
+/** One comma-separated age list for the API; blank fields are skipped, extras beyond the child count are dropped. */
+function childAgesPayload(children: number | undefined, ages: (number | undefined)[] | undefined) {
+  const count = childCount(children);
+  if (count === 0 || !ages?.length) return undefined;
+  const list = ages
+    .slice(0, count)
+    .filter((a): a is number => typeof a === "number" && Number.isFinite(a) && a >= 0)
+    .map((a) => Math.trunc(a));
+  return list.length ? list.join(", ") : undefined;
+}
 type Step = (typeof STEPS)[number];
 
 const STEP_FIELDS: Record<Step, FieldPath<TailorMadeValues>[]> = {
@@ -133,7 +147,7 @@ export function TailorMadeForm() {
           mealPlan: v.mealPlan,
           services: v.services,
           additionalRequirements: v.additionalRequirements,
-          travelers: { ...v.travelers, childAges: (v.travelers.children ?? 0) > 0 ? v.travelers.childAges : undefined },
+          travelers: { ...v.travelers, childAges: childAgesPayload(v.travelers.children, v.travelers.childAges) },
           travel: v.travel,
           personal: { ...v.personal, whatsapp: `${code} ${v.whatsappNumber}`.trim() },
           locale,
@@ -356,10 +370,22 @@ export function TailorMadeForm() {
             <Field label={tb("children")} htmlFor="tmChildren">
               <Input id="tmChildren" type="number" min={0} {...register("travelers.children", { valueAsNumber: true })} />
             </Field>
-            {(values.travelers?.children ?? 0) > 0 && (
-              <Field label={tb("childAges")} htmlFor="tmChildAges" error={e.travelers?.childAges?.message} className="sm:col-span-2">
-                <Input id="tmChildAges" maxLength={120} {...register("travelers.childAges")} />
-              </Field>
+            {childCount(values.travelers?.children) > 0 && (
+              <fieldset className="grid grid-cols-2 gap-4 sm:col-span-2 sm:grid-cols-4" data-testid="child-ages">
+                <legend className="mb-2 text-sm font-medium text-heading">{tb("childrenAges")}</legend>
+                {Array.from({ length: childCount(values.travelers?.children) }, (_, i) => (
+                  <Field key={i} label={tb("childAge", { n: i + 1 })} htmlFor={`tmChildAge${i}`} error={e.travelers?.childAges?.[i]?.message}>
+                    <Input
+                      id={`tmChildAge${i}`}
+                      type="number"
+                      min={0}
+                      step={1}
+                      aria-invalid={!!e.travelers?.childAges?.[i]}
+                      {...register(`travelers.childAges.${i}`, { valueAsNumber: true })}
+                    />
+                  </Field>
+                ))}
+              </fieldset>
             )}
             <Field label={t("startDate")} htmlFor="arrivalDate" required error={e.travel?.arrivalDate?.message}>
               <Input id="arrivalDate" type="date" min={minimumArrival} {...register("travel.arrivalDate", {

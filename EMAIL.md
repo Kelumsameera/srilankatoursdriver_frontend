@@ -104,7 +104,7 @@ TITAN_SMTP_PORT=465
 GMAIL_EMAIL=srilankatoursdriver@gmail.com
 GOOGLE_CLIENT_ID=
 GOOGLE_CLIENT_SECRET=
-GOOGLE_REDIRECT_URI=https://www.srilankatoursdriver.com/api/admin/email/oauth/google/callback
+GOOGLE_REDIRECT_URI=https://www.srilankabesttourdriverandguide.com/api/admin/email/oauth/google/callback
 
 EMAIL_AI_ENABLED=false
 EMAIL_AI_DATA_COMPLIANCE_CONFIRMED=false
@@ -162,7 +162,7 @@ Node.js runtime. No persistent local filesystem, no in-memory security state, no
 1. Create/select Google Cloud project; enable Gmail API.
 2. Configure OAuth consent screen, test users, publishing status; satisfy Google verification and restricted-scope requirements.
 3. Create OAuth Web application client; set `GOOGLE_CLIENT_ID`, server-only `GOOGLE_CLIENT_SECRET`, exact `GOOGLE_REDIRECT_URI`.
-4. Authorized redirect URI `https://www.srilankatoursdriver.com/api/admin/email/oauth/google/callback` (and local test equivalent).
+4. Authorized redirect URI `https://www.srilankabesttourdriverandguide.com/api/admin/email/oauth/google/callback` (and local test equivalent).
 5. Connect only `srilankatoursdriver@gmail.com`; revoke app access if refresh token missing; never broaden scopes unnecessarily.
 6. Respect Google API user data policies; disable AI processing unless compliance confirmed.
 

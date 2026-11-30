@@ -10,7 +10,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ accou
   const { accountId } = await context.params;
   return emailRoute(
     request,
-    "contacts:update",
+    "email:credentials",
     async (admin) => {
       const body = (await readJson(request)) as { displayName?: string; password?: string; appendSent?: boolean };
       const account = await requireAccount(accountId);
@@ -26,7 +26,7 @@ export async function DELETE(request: Request, context: { params: Promise<{ acco
   const { accountId } = await context.params;
   return emailRoute(
     request,
-    "contacts:update",
+    "email:credentials",
     async (admin) => {
       await deleteAccount(accountId);
       await recordEmailAudit({ accountId, action: "account.delete", summary: "Email account removed; provider mailbox untouched" }, admin);

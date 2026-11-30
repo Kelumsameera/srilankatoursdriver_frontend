@@ -1,16 +1,17 @@
-import { sendEmail, MAX_ATTACHMENT_BYTES, MAX_ATTACHMENT_FILES, type SendEmailCommand } from "@/lib/email/send";
+import { sendEmail, MAX_ATTACHMENT_TOTAL_BYTES, MAX_ATTACHMENT_FILES, MAX_REQUEST_BYTES, type SendEmailCommand } from "@/lib/email/send";
 import { safeContentType, safeAttachmentFilename } from "@/lib/email/sanitize";
 import { emailRoute } from "@/lib/email/route-helpers";
 import type { SendEmailAttachment } from "@/lib/email/types";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
   return emailRoute(
     request,
-    "contacts:update",
+    "email:send",
     async (admin) => {
       const command = await parseSendRequest(request, accountId);
       return sendEmail(admin, command);
@@ -22,7 +23,7 @@ export async function POST(request: Request, context: { params: Promise<{ accoun
 async function parseSendRequest(request: Request, accountId: string): Promise<SendEmailCommand> {
   const contentType = request.headers.get("content-type") ?? "";
   const length = Number(request.headers.get("content-length") ?? 0);
-  if (length > MAX_ATTACHMENT_BYTES + 2_000_000) throw new Error("Request is too large");
+  if (length > MAX_REQUEST_BYTES) throw new Error("Request is too large for configured hosting limit");
   if (contentType.includes("multipart/form-data")) {
     const form = await request.formData();
     const attachments: SendEmailAttachment[] = [];
@@ -31,7 +32,7 @@ async function parseSendRequest(request: Request, accountId: string): Promise<Se
     let total = 0;
     for (const file of files) {
       total += file.size;
-      if (total > MAX_ATTACHMENT_BYTES) throw new Error(`Attachments exceed ${MAX_ATTACHMENT_BYTES} bytes`);
+      if (total > MAX_ATTACHMENT_TOTAL_BYTES) throw new Error(`Attachments exceed total limit of ${MAX_ATTACHMENT_TOTAL_BYTES} bytes`);
       attachments.push({ filename: safeAttachmentFilename(file.name), contentType: safeContentType(file.type), content: Buffer.from(await file.arrayBuffer()) });
     }
     return {

@@ -85,14 +85,21 @@ function extractBody(message: GmailMessage, mimeType: string): string {
   return decodeBase64Url(part?.body?.data);
 }
 
+function partHeader(part: GmailPart, name: string): string {
+  return part.headers?.find((h) => h.name.toLowerCase() === name.toLowerCase())?.value ?? "";
+}
+function attachmentParts(message: GmailMessage): GmailPart[] {
+  return collectParts(message.payload, (p) => Boolean(p.filename) || Boolean(p.body?.attachmentId) || Boolean(partHeader(p, "Content-ID")));
+}
 function attachmentMetas(message: GmailMessage): EmailAttachmentMeta[] {
-  return collectParts(message.payload, (p) => Boolean(p.filename) || Boolean(p.body?.attachmentId)).map((part, index) => ({
+  return attachmentParts(message).map((part, index) => ({
     id: part.body?.attachmentId ?? `att-${index}`,
     providerAttachmentId: part.body?.attachmentId,
     filename: safeAttachmentFilename(part.filename ?? `attachment-${index}`),
     contentType: safeContentType(part.mimeType),
     size: part.body?.size ?? 0,
-    inline: header(message, "Content-Disposition").toLowerCase().includes("inline") || Boolean(part.partId && header(message, "Content-ID")),
+    ...(partHeader(part, "Content-ID") ? { contentId: partHeader(part, "Content-ID") } : {}),
+    inline: partHeader(part, "Content-Disposition").toLowerCase().includes("inline") || Boolean(partHeader(part, "Content-ID")),
   }));
 }
 
@@ -149,18 +156,20 @@ export class GmailEmailProvider implements EmailProvider {
 
   async listFolders(): Promise<EmailFolder[]> {
     const labels = await this.api<{ labels?: GmailLabel[] }>("/labels");
-    const folders = await Promise.all((labels.labels ?? []).map(async (label) => {
-      let total = label.messagesTotal ?? 0;
-      let unread = label.messagesUnread ?? 0;
-      try {
-        const full = await this.api<GmailLabel>(`/labels/${encodeURIComponent(label.id)}`);
-        total = full.messagesTotal ?? total;
-        unread = full.messagesUnread ?? unread;
-      } catch {
-        // Keep partial listing.
-      }
-      return { id: label.id, name: label.name, path: label.id, kind: kindForLabel(label.id || label.name), total, unread };
-    }));
+    const folders = await Promise.all(
+      (labels.labels ?? []).map(async (label) => {
+        let total = label.messagesTotal ?? 0;
+        let unread = label.messagesUnread ?? 0;
+        try {
+          const full = await this.api<GmailLabel>(`/labels/${encodeURIComponent(label.id)}`);
+          total = full.messagesTotal ?? total;
+          unread = full.messagesUnread ?? unread;
+        } catch {
+          // Keep partial listing.
+        }
+        return { id: label.id, name: label.name, path: label.id, kind: kindForLabel(label.id || label.name), total, unread };
+      }),
+    );
     return folders.sort((a, b) => a.name.localeCompare(b.name));
   }
 
@@ -168,10 +177,28 @@ export class GmailEmailProvider implements EmailProvider {
     const offset = Math.max(0, input.offset ?? 0);
     const limit = Math.min(100, Math.max(1, input.limit ?? 25));
     const query = gmailQuery(input);
-    const list = await this.api<{ messages?: { id: string }[]; resultSizeEstimate?: number; nextPageToken?: string }>(`/messages?maxResults=${offset + limit}&q=${encodeURIComponent(query)}`);
-    const ids = (list.messages ?? []).slice(offset, offset + limit);
+    const ids: { id: string }[] = [];
+    let token: string | undefined;
+    let total = 0;
+    let seen = 0;
+    let more = false;
+    do {
+      const params = new URLSearchParams({ maxResults: String(Math.min(500, offset + limit + 1 - seen)), q: query });
+      const folder = input.folder || "INBOX";
+      if (!["ALL", "ARCHIVE"].includes(folder)) params.set("labelIds", folder);
+      if (folder === "SPAM" || folder === "TRASH") params.set("includeSpamTrash", "true");
+      if (token) params.set("pageToken", token);
+      const list = await this.api<{ messages?: { id: string }[]; resultSizeEstimate?: number; nextPageToken?: string }>(`/messages?${params}`);
+      total = Math.max(total, list.resultSizeEstimate ?? 0);
+      for (const item of list.messages ?? []) {
+        if (seen >= offset && ids.length < limit) ids.push(item);
+        seen++;
+      }
+      more = seen > offset + limit || Boolean(list.nextPageToken);
+      token = list.nextPageToken;
+    } while (token && seen < offset + limit + 1);
     const items = await Promise.all(ids.map((message) => this.getMessage({ folder: input.folder || "INBOX", id: message.id })));
-    return { items, total: list.resultSizeEstimate ?? items.length + offset, offset, limit, hasMore: Boolean(list.nextPageToken), ...(list.nextPageToken ? { nextOffset: offset + limit } : {}) };
+    return { items, total: more ? Math.max(total, offset + items.length + 1) : seen, offset, limit, hasMore: more, ...(more ? { nextOffset: offset + limit } : {}) };
   }
 
   async getMessage(input: { folder: string; id: string }): Promise<EmailMessage> {
@@ -197,7 +224,7 @@ export class GmailEmailProvider implements EmailProvider {
       bcc: addresses(header(message, "Bcc")),
       date: message.internalDate ? new Date(Number(message.internalDate)).toISOString() : new Date(0).toISOString(),
       snippet: message.snippet ?? "",
-      html: sanitizeEmailHtml(htmlRaw, { allowRemoteImages: false, allowCid: true }),
+      html: sanitizeEmailHtml(htmlRaw, { allowRemoteImages: false, allowCid: true, preserveRemoteImageUrls: true }),
       text,
       read: !(message.labelIds ?? []).includes("UNREAD"),
       starred: (message.labelIds ?? []).includes("STARRED"),
@@ -263,22 +290,31 @@ export class GmailEmailProvider implements EmailProvider {
 
   async sendMail(input: SendEmailInput): Promise<SendEmailResult> {
     const raw = await buildRawMime(input);
-    const sent = await this.api<{ id?: string; threadId?: string; labelIds?: string[] }>("/messages/send", { method: "POST", body: { raw: raw.toString("base64url"), ...(input.threadId ? { threadId: input.threadId } : {}) } });
+    const sent = await this.api<{ id?: string; threadId?: string; labelIds?: string[] }>("/messages/send", {
+      method: "POST",
+      body: { raw: raw.toString("base64url"), ...(input.threadId ? { threadId: input.threadId } : {}) },
+    });
     return { providerAccepted: true, ...(sent.id ? { providerMessageId: sent.id } : {}), ...(sent.threadId ? { threadId: sent.threadId } : {}), appendedToSent: true, sentSync: "provider" };
   }
 
   async getAttachment(input: { folder: string; messageId: string; attachmentId: string }): Promise<EmailAttachment> {
-    const result = await this.api<{ data?: string; size?: number }>(`/messages/${encodeURIComponent(input.messageId)}/attachments/${encodeURIComponent(input.attachmentId)}`);
-    const message = await this.getMessage({ folder: input.folder, id: input.messageId });
-    const meta = message.attachments.find((attachment) => attachment.id === input.attachmentId || attachment.providerAttachmentId === input.attachmentId);
-    const content = Buffer.from((result.data ?? "").replace(/-/g, "+").replace(/_/g, "/"), "base64");
-    return { id: input.attachmentId, providerAttachmentId: input.attachmentId, filename: meta?.filename ?? "attachment", contentType: meta?.contentType ?? "application/octet-stream", size: result.size ?? content.length, inline: meta?.inline ?? false, content };
+    const message = await this.api<GmailMessage>(`/messages/${encodeURIComponent(input.messageId)}?format=full`);
+    const meta = attachmentMetas(message).find((a) => a.id === input.attachmentId || a.providerAttachmentId === input.attachmentId);
+    const part = attachmentParts(message).find((p, i) => (p.body?.attachmentId ?? `att-${i}`) === input.attachmentId);
+    if (!part || !meta) throw new Error("Attachment not found");
+    const result = part.body?.attachmentId
+      ? await this.api<{ data?: string; size?: number }>(`/messages/${encodeURIComponent(input.messageId)}/attachments/${encodeURIComponent(part.body.attachmentId)}`)
+      : part.body;
+    if (!result?.data) throw new Error("Attachment data not found");
+    const content = Buffer.from(result.data, "base64url");
+    return { ...meta, size: content.length, content };
   }
 
   async testConnection(): Promise<{ ok: boolean; message: string }> {
     try {
       const profile = await this.api<{ emailAddress?: string }>("/profile");
-      if (profile.emailAddress && profile.emailAddress.toLowerCase() !== this.account.emailAddress.toLowerCase()) return { ok: false, message: "Connected Gmail identity does not match srilankatoursdriver@gmail.com" };
+      if (profile.emailAddress && profile.emailAddress.toLowerCase() !== this.account.emailAddress.toLowerCase())
+        return { ok: false, message: "Connected Gmail identity does not match srilankatoursdriver@gmail.com" };
       return { ok: true, message: "Gmail API connection and token refresh succeeded" };
     } catch {
       return { ok: false, message: "Gmail connection failed; check OAuth scopes, token revocation and API access" };
@@ -290,8 +326,8 @@ export class GmailEmailProvider implements EmailProvider {
 
 function gmailQuery(input: Parameters<EmailProvider["listMessages"]>[0]): string {
   const parts: string[] = [];
-  const folder = (input.folder || "INBOX").toUpperCase();
-  if (folder && folder !== "ALL") parts.push(`label:${folder}`);
+  const folder = input.folder || "INBOX";
+  if (folder === "ARCHIVE") parts.push("-in:inbox -in:sent -in:drafts -in:spam -in:trash");
   if (input.search) parts.push(input.search.replace(/["\r\n]/g, " "));
   if (input.unreadOnly) parts.push("is:unread");
   if (input.starredOnly) parts.push("is:starred");

@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "contacts:update", async (admin) => {
+  return emailRoute(request, "email:credentials", async (admin) => {
     const account = await requireAccount(accountId);
     if (account.provider === "gmail") {
       const refreshToken = await getGmailRefreshToken(account).catch(() => undefined);

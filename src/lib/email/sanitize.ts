@@ -49,7 +49,7 @@ const EMAIL_ALLOWED_TAGS = [
 
 const ALLOWED_ATTRIBUTES: sanitizeHtml.IOptions["allowedAttributes"] = {
   a: ["href", "name", "target", "rel", "title"],
-  img: ["src", "alt", "title", "width", "height", "style", "data-remote-blocked"],
+  img: ["src", "alt", "title", "width", "height", "style", "data-remote-blocked", "data-email-remote-src"],
   td: ["colspan", "rowspan", "align", "valign", "width", "height", "style"],
   th: ["colspan", "rowspan", "align", "valign", "width", "height", "style"],
   table: ["width", "cellpadding", "cellspacing", "border", "align", "style"],
@@ -59,17 +59,15 @@ const ALLOWED_ATTRIBUTES: sanitizeHtml.IOptions["allowedAttributes"] = {
 };
 
 export function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
+  return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 }
 
 /** Reject header injection and normalize email addresses. */
 export function safeHeaderValue(value: string, maxLength = 998): string {
-  const cleaned = value.replace(/[\r\n\0]/g, " ").trim();
+  const cleaned = value
+    .replace(/[\r\n\0]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   if (cleaned.length > maxLength) throw new Error("Email header is too long");
   return cleaned;
 }
@@ -89,7 +87,7 @@ export function parseEmailAddresses(value: unknown): { name?: string; address: s
     if (!item) continue;
     if (typeof item === "object" && "address" in item) {
       const address = normalizeEmailAddress(String((item as { address: unknown }).address));
-      const rawName = typeof (item as { name?: unknown }).name === "string" ? (item as { name?: string }).name ?? "" : "";
+      const rawName = typeof (item as { name?: unknown }).name === "string" ? ((item as { name?: string }).name ?? "") : "";
       const name = safeHeaderValue(rawName, 120);
       out.push({ address, ...(name ? { name } : {}) });
       continue;
@@ -126,7 +124,7 @@ function safeUrl(value: string, allowCid = false): string | null {
   }
 }
 
-export function sanitizeEmailHtml(html: string, options: { allowRemoteImages?: boolean; allowCid?: boolean } = {}): string {
+export function sanitizeEmailHtml(html: string, options: { allowRemoteImages?: boolean; allowCid?: boolean; preserveRemoteImageUrls?: boolean } = {}): string {
   const allowRemoteImages = options.allowRemoteImages === true;
   return sanitizeHtml(html, {
     allowedTags: EMAIL_ALLOWED_TAGS,
@@ -149,10 +147,12 @@ export function sanitizeEmailHtml(html: string, options: { allowRemoteImages?: b
         const src = attribs.src ?? "";
         const safeSrc = safeUrl(src, options.allowCid !== false);
         const next = { ...attribs };
+        delete next["data-email-remote-src"];
         const remote = /^https?:\/\//i.test(safeSrc ?? "");
         if (!safeSrc || (remote && !allowRemoteImages)) {
           delete next.src;
           next["data-remote-blocked"] = "true";
+          if (safeSrc && remote && options.preserveRemoteImageUrls && /^https:\/\//i.test(safeSrc)) next["data-email-remote-src"] = safeSrc;
         } else {
           next.src = safeSrc;
         }
@@ -185,7 +185,14 @@ export function htmlToText(html: string): string {
 }
 
 export function safeAttachmentFilename(filename: string): string {
-  const cleaned = filename.replace(/[\r\n\0]/g, " ").replace(/[/\\]/g, "_").trim();
+  const cleaned = filename
+    .replace(/[\r\n\0]/g, " ")
+    .replace(/[/\\]/g, "_")
+    .replace(/\.\./g, "")
+    .replace(/\s+/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^[_\s.]+/, "")
+    .trim();
   return (cleaned || "attachment").slice(0, 180);
 }
 
