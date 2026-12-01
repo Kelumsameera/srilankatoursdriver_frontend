@@ -332,8 +332,9 @@
     "reviewIntro": "Controlla i tuoi dati prima di inviare.",
     "submit": "Invia la mia richiesta",
     "edit": "Modifica",
-    "successTitle": "La tua richiesta è stata inviata con successo.",
-    "success": "Grazie per aver scelto Sri Lanka Tours Driver per il tuo viaggio!",
+    "successTitle": "La tua richiesta è stata inviata!",
+    "success": "Prepareremo il tuo itinerario e ti risponderemo entro 24 ore.",
+    "thanks": "La tua richiesta è stata inviata con successo. Grazie per aver scelto Sri Lanka Tours Driver per il tuo viaggio!",
     "interests": {
       "culture": "Cultura e storia",
       "wildlife": "Fauna e safari",

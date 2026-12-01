@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm, useWatch, type FieldPath } from "react-hook-form";
+import { Controller, useForm, useWatch, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Check, Loader2 } from "lucide-react";
@@ -21,7 +21,7 @@ import { submitPublic } from "@/lib/api/public-client";
 import { DIAL_CODES } from "@/lib/dial-codes";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/Button";
-import { Field, Honeypot, Input, Select, SuccessPanel, Textarea, applyServerErrors, failureKey, failureType, useSubmitLock } from "./fields";
+import { DateInput, Field, Honeypot, Input, Select, SuccessPanel, Textarea, applyServerErrors, failureKey, failureType, useSubmitLock } from "./fields";
 import { track } from "@/lib/analytics";
 import { useValidationMessages } from "./useValidationMessages";
 
@@ -178,7 +178,7 @@ export function TailorMadeForm() {
 
   if (reference) return (
     <div id="tm-success" className="scroll-mt-28" role="status">
-      <SuccessPanel title={t("successTitle")} text={t("success")} extra={tb("reference", { reference })} />
+      <SuccessPanel title={t("successTitle")} text={t("success")} note={t("thanks")} extra={tb("reference", { reference })} />
     </div>
   );
 
@@ -388,15 +388,18 @@ export function TailorMadeForm() {
               </fieldset>
             )}
             <Field label={t("startDate")} htmlFor="arrivalDate" required error={e.travel?.arrivalDate?.message}>
-              <Input id="arrivalDate" type="date" min={minimumArrival} {...register("travel.arrivalDate", {
-                onChange: (event) => {
+              <Controller control={control} name="travel.arrivalDate" render={({ field }) => (
+                <DateInput id="arrivalDate" min={minimumArrival} value={field.value} onBlur={field.onBlur} onChange={(iso) => {
+                  field.onChange(iso);
                   const departure = getValues("travel.departureDate");
-                  if (departure && departure <= event.target.value) setValue("travel.departureDate", "", { shouldDirty: true, shouldValidate: true });
-                },
-              })} />
+                  if (departure && iso && departure <= iso) setValue("travel.departureDate", "", { shouldDirty: true, shouldValidate: true });
+                }} />
+              )} />
             </Field>
             <Field label={t("endDate")} htmlFor="departureDate" required error={e.travel?.departureDate?.message}>
-              <Input id="departureDate" type="date" min={minimumDeparture} {...register("travel.departureDate")} />
+              <Controller control={control} name="travel.departureDate" render={({ field }) => (
+                <DateInput id="departureDate" min={minimumDeparture} value={field.value} onBlur={field.onBlur} onChange={field.onChange} />
+              )} />
             </Field>
           </div>
         )}

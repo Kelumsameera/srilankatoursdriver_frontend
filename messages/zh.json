@@ -332,8 +332,9 @@
     "reviewIntro": "提交前请核对您的信息。",
     "submit": "提交咨询",
     "edit": "修改",
-    "successTitle": "您的咨询已成功提交。",
-    "success": "感谢您选择 Sri Lanka Tours Driver 陪伴您的旅程！",
+    "successTitle": "您的咨询已发送！",
+    "success": "我们将为您设计行程，并在 24 小时内回复。",
+    "thanks": "您的咨询已成功提交。 感谢您选择 Sri Lanka Tours Driver 陪伴您的旅程！",
     "interests": {
       "culture": "文化与遗产",
       "wildlife": "野生动物与狩猎之旅",

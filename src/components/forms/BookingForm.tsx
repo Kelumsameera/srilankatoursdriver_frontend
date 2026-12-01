@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
+import { Controller, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
@@ -10,7 +10,7 @@ import { submitPublic } from "@/lib/api/public-client";
 import { useCustomerAuth } from "@/lib/customer/auth";
 import { Link } from "@/i18n/navigation";
 import { buttonClass } from "@/components/ui/Button";
-import { Field, Honeypot, Input, Select, SuccessPanel, Textarea, applyServerErrors, failureKey, failureType, useSubmitLock } from "./fields";
+import { DateInput, Field, Honeypot, Input, Select, SuccessPanel, Textarea, applyServerErrors, failureKey, failureType, useSubmitLock } from "./fields";
 import { track } from "@/lib/analytics";
 import { useValidationMessages } from "./useValidationMessages";
 import { formatPrice } from "@/lib/utils";
@@ -194,10 +194,10 @@ export function BookingForm({ tours, excursions, vehicles, initial }: Props) {
         <Input id="country" autoComplete="country-name" {...register("customer.country")} />
       </Field>
       <Field label={t("startDate")} htmlFor="startDate" required error={e.startDate?.message}>
-        <Input id="startDate" type="date" aria-invalid={!!e.startDate} {...register("startDate")} />
+        <Controller control={control} name="startDate" render={({ field }) => <DateInput id="startDate" value={field.value} onBlur={field.onBlur} onChange={field.onChange} />} />
       </Field>
       <Field label={t("endDate")} htmlFor="endDate" error={e.endDate?.message}>
-        <Input id="endDate" type="date" {...register("endDate")} />
+        <Controller control={control} name="endDate" render={({ field }) => <DateInput id="endDate" value={field.value} onBlur={field.onBlur} onChange={field.onChange} />} />
       </Field>
       <Field label={t("adults")} htmlFor="adults" required error={e.adults?.message}>
         <Input id="adults" type="number" min={1} max={100} {...register("adults", { valueAsNumber: true })} />
