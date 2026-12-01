@@ -7,14 +7,14 @@ export function RegistrationSection({ registration }: { registration: NonNullabl
   if (!enabled || (!certificate?.url && !text && !title)) return null;
   return (
     <section className="bg-surface py-10 sm:py-16" aria-labelledby="registration-heading" data-testid="registration-section">
-      <div className="container-page grid items-center gap-8 md:grid-cols-2 md:gap-12">
+      <div className="container-page grid items-center gap-8 md:grid-cols-[minmax(0,460px)_minmax(0,1fr)] md:gap-12">
         {certificate?.url && (
-          <a href={certificate.url} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl border border-sand-200 bg-white p-3 shadow-card">
+          <a href={certificate.url} target="_blank" rel="noopener noreferrer" className="mx-auto block w-full max-w-[460px] overflow-hidden rounded-2xl border border-sand-200 bg-white p-2 shadow-card">
             <CmsImage
               media={certificate}
               alt={certificate.alt || title || "Company registration certificate"}
-              sizes="(min-width: 768px) 50vw, 100vw"
-              wrapperClassName="aspect-[4/3] w-full bg-transparent"
+              sizes="(min-width: 768px) 460px, 100vw"
+              wrapperClassName="aspect-[1/1.414] w-full bg-transparent"
               className="object-contain!"
             />
           </a>
