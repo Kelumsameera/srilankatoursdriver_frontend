@@ -25,6 +25,25 @@ export default function SocialPage() {
           ],
         },
         {
+          title: "Other social links",
+          description: "Add any other profile or channel (e.g. Threads, WhatsApp channel, Google Business). Shown with the profiles above. Upload a small square icon, or a link icon is used.",
+          columns: 1,
+          fields: [
+            {
+              name: "socialLinks",
+              label: "Other links",
+              type: "objectList",
+              itemTitle: "name",
+              addLabel: "Add social link",
+              fields: [
+                { name: "name", label: "Name", type: "text", required: true },
+                { name: "url", label: "Link", type: "url", required: true, placeholder: "https://…" },
+                { name: "icon", label: "Icon", type: "media", folder: "branding", span: 2 },
+              ],
+            },
+          ],
+        },
+        {
           title: "Partners & accreditations",
           description: "Logos shown in the trust bar above the footer (e.g. Sri Lanka Tourism, SLTDA, PATA, TripAdvisor). Leave empty to hide that row.",
           columns: 1,

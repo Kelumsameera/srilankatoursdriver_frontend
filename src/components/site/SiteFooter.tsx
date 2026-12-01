@@ -1,9 +1,10 @@
 import { getTranslations } from "next-intl/server";
-import { Clock, ExternalLink, Mail, MapPin, Phone } from "lucide-react";
+import { Clock, ExternalLink, Link2, Mail, MapPin, Phone } from "lucide-react";
 import type { Branding, Destination, SiteSettings, Tour } from "@/types/cms";
 import { interpolate, telLink, whatsappLink } from "@/lib/utils";
 import { CmsLink } from "@/components/ui/CmsLink";
 import { SocialIcons } from "@/components/ui/icons";
+import { CmsImage } from "@/components/ui/CmsImage";
 import { Logo } from "./Logo";
 import { ChristmasBells } from "./ChristmasBells";
 
@@ -22,7 +23,8 @@ export async function SiteFooter({ settings, branding, tours, destinations, fest
   const f = settings.footer ?? {};
   const columns = (f.columns ?? []).filter((c) => c.enabled !== false);
   const social = Object.entries(settings.social ?? {}).filter(([network, url]) => !!url && network in SocialIcons) as [keyof typeof SocialIcons, string][];
-  const showSocial = f.showSocial !== false && social.length > 0;
+  const extra = (settings.socialLinks ?? []).filter((l) => l.name && l.url);
+  const showSocial = f.showSocial !== false && (social.length > 0 || extra.length > 0);
   // Admin map embed, or a keyless Google Maps embed of the address.
   const mapSrc = settings.mapEmbedUrl || (settings.address ? `https://www.google.com/maps?q=${encodeURIComponent(settings.address)}&output=embed` : "");
   const mapsLink = settings.googleMapsUrl || (settings.address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.address)}` : "");
@@ -184,6 +186,24 @@ export async function SiteFooter({ settings, branding, tours, destinations, fest
                     </li>
                   );
                 })}
+                {extra.map((l) => (
+                  <li key={l.name + l.url}>
+                    <a
+                      href={l.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={l.name}
+                      title={l.name}
+                      className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 transition-colors hover:border-gold-500 hover:bg-gold-500 hover:text-forest-950"
+                    >
+                      {l.icon?.url ? (
+                        <CmsImage media={l.icon} alt="" sizes="16px" wrapperClassName="h-4 w-4 bg-transparent" className="object-contain!" />
+                      ) : (
+                        <Link2 className="h-4 w-4" />
+                      )}
+                    </a>
+                  </li>
+                ))}
               </ul>
             </div>
           )}

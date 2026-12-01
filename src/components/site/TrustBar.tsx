@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { getTranslations } from "next-intl/server";
-import { Mail, Phone } from "lucide-react";
+import { Link2, Mail, Phone } from "lucide-react";
 import type { SiteSettings } from "@/types/cms";
 import { telLink, whatsappLink } from "@/lib/utils";
 import { CmsImage } from "@/components/ui/CmsImage";
@@ -27,6 +27,7 @@ export async function TrustBar({ settings }: { settings: SiteSettings }) {
   const t = await getTranslations("trust");
   const partners = (settings.partners ?? []).filter((p) => p.name);
   const social = Object.entries(settings.social ?? {}).filter(([n, url]) => !!url && n in SocialIcons) as [keyof typeof SocialIcons, string][];
+  const extra = (settings.socialLinks ?? []).filter((l) => l.name && l.url);
   const contacts = [
     settings.phone && { href: telLink(settings.phone), icon: <Phone className="h-6 w-6" />, label: settings.phone, sub: t("callUs"), external: false },
     settings.email && { href: `mailto:${settings.email}`, icon: <Mail className="h-6 w-6" />, label: settings.email, sub: t("emailUs"), external: false },
@@ -42,7 +43,7 @@ export async function TrustBar({ settings }: { settings: SiteSettings }) {
   return (
     <>
       {/* Partner logos are dark artwork, so their tiles stay light in dark mode too */}
-      {(partners.length > 0 || social.length > 0) && (
+      {(partners.length > 0 || social.length > 0 || extra.length > 0) && (
         <section className="bg-surface" aria-labelledby="trust-heading" data-testid="trust-bar">
           <div className="h-1 w-full bg-linear-to-r from-forest-600 via-gold-500 to-forest-600" aria-hidden />
           <div className="container-page py-5 sm:py-8">
@@ -96,7 +97,7 @@ export async function TrustBar({ settings }: { settings: SiteSettings }) {
               </ul>
             )}
 
-            {social.length > 0 && (
+            {(social.length > 0 || extra.length > 0) && (
               <>
                 <div className="mb-3 flex items-center gap-3 sm:mb-4 sm:gap-6" aria-hidden>
                   <div className="h-px flex-1 bg-sand-200" />
@@ -120,6 +121,23 @@ export async function TrustBar({ settings }: { settings: SiteSettings }) {
                       </li>
                     );
                   })}
+                  {extra.map((l) => (
+                    <li key={l.name + l.url}>
+                      <a
+                        href={l.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group flex items-center gap-2 rounded-2xl border border-sand-200 bg-surface px-4 py-2 text-sm font-semibold text-heading shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:border-brand hover:bg-forest-800 hover:text-white"
+                      >
+                        {l.icon?.url ? (
+                          <CmsImage media={l.icon} alt="" sizes="20px" wrapperClassName="h-5 w-5 bg-transparent" className="object-contain!" />
+                        ) : (
+                          <Link2 className="h-5 w-5 text-forest-600 transition-colors group-hover:text-gold-400" />
+                        )}
+                        {l.name}
+                      </a>
+                    </li>
+                  ))}
                 </ul>
               </>
             )}

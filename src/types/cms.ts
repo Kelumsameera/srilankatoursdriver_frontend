@@ -99,6 +99,8 @@ export interface SiteSettings {
     tables?: ExcursionRateTable[];
   };
   /** Accreditation / partner logos for the trust bar. */
+  /** Extra social links added in Admin → Social Media (beyond the fixed networks). */
+  socialLinks?: { name: string; url: string; icon?: MediaAsset | null }[];
   partners?: { name: string; url?: string; logo?: MediaAsset | null }[];
   /** "Our team" section (Admin → Our Team). */
   team?: {
