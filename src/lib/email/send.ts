@@ -1,11 +1,11 @@
 import "server-only";
-import { requireAccount } from "./accounts";
+import { authorizeAccountForAdmin } from "./account-access";
 import { beginSendIdempotency, completeSendIdempotency, failSendIdempotency } from "./idempotency";
 import { createProviderForAccount } from "./provider-factory";
 import { getSignature } from "./signatures";
 import { sanitizeOutgoingHtml, sanitizeSignatureHtml, safeHeaderValue, parseEmailAddresses, safeAttachmentFilename, safeContentType, normalizeEmailAddress, htmlToText } from "./sanitize";
 import { recordEmailAudit } from "./audit";
-import type { EmailAdmin } from "./auth";
+import { EmailModuleError, type EmailAdmin } from "./auth";
 import type { EmailAddress, SendEmailAttachment, SendEmailInput, SendEmailResult } from "./types";
 
 function positiveIntEnv(name: string, fallback: number): number {
@@ -44,7 +44,8 @@ export interface SendEmailCommand {
 export async function sendEmail(admin: EmailAdmin, command: SendEmailCommand): Promise<SendEmailResult & { duplicate?: boolean }> {
   if (command.confirmed !== true) throw new Error("Sending requires explicit confirmation");
   if (!command.idempotencyKey || command.idempotencyKey.length > 200) throw new Error("A stable Idempotency-Key is required");
-  const account = await requireAccount(command.accountId);
+  const access = await authorizeAccountForAdmin(command.accountId, admin, "email:send");
+  const { account } = access;
   const from = normalizeFrom(command.from, account.emailAddress, account.displayName);
   if (from.address.toLowerCase() !== account.emailAddress.toLowerCase()) throw new Error("Sending identity does not match the selected account");
   const to = parseEmailAddresses(command.to);
@@ -80,9 +81,22 @@ export async function sendEmail(admin: EmailAdmin, command: SendEmailCommand): P
   };
 
   const idempotencyKey = `${account._id}:${command.idempotencyKey}`;
-  const started = await beginSendIdempotency(idempotencyKey, account._id);
-  if (started.state === "duplicate") return { ...(started.result ?? { providerAccepted: false, appendedToSent: false, sentSync: "none" as const }), duplicate: true };
-  const provider = await createProviderForAccount(account._id);
+  // Open the provider first: a configuration failure here has sent nothing and must not burn the key.
+  const provider = await createProviderForAccount(access);
+  let started: Awaited<ReturnType<typeof beginSendIdempotency>>;
+  try {
+    started = await beginSendIdempotency(idempotencyKey, account._id);
+  } catch (error) {
+    await provider.close();
+    throw error;
+  }
+  if (started.state === "duplicate") {
+    await provider.close();
+    // Only a recorded provider acceptance may be replayed as success. In-flight or ambiguous attempts
+    // fail closed: the message may already have been accepted, so it is never sent again automatically.
+    if (started.result?.providerAccepted) return { ...started.result, duplicate: true };
+    throw new EmailModuleError(409, "This email may already have been sent. Check the Sent folder before sending it again.", "SEND_OUTCOME_UNKNOWN");
+  }
   try {
     const result = await provider.sendMail(input);
     if (!result.providerAccepted) {

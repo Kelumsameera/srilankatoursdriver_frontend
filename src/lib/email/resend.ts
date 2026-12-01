@@ -1,5 +1,5 @@
 import "server-only";
-import { requireAccount } from "./accounts";
+import { authorizeAccountForAdmin } from "./account-access";
 import { createProviderForAccount } from "./provider-factory";
 import { sendEmail } from "./send";
 import type { EmailAdmin } from "./auth";
@@ -17,8 +17,9 @@ export interface ResendCommand {
 
 /** Re-send an already-sent message from the provider mailbox, without using Express. */
 export async function resendMessage(admin: EmailAdmin, command: ResendCommand) {
-  const account = await requireAccount(command.accountId);
-  const provider = await createProviderForAccount(command.accountId);
+  const access = await authorizeAccountForAdmin(command.accountId, admin, "email:send");
+  const { account } = access;
+  const provider = await createProviderForAccount(access);
   try {
     const original = await provider.getMessage({ folder: command.folder ?? "Sent", id: command.messageId });
     const attachments: SendEmailAttachment[] = [];

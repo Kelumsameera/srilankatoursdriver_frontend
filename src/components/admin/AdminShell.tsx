@@ -472,7 +472,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <UserMenu />
           </div>
         </header>
-        <main className={cn("mx-auto w-full min-w-0 flex-1", pathname === "/admin/email" ? "h-[calc(100dvh-5rem)] max-w-none p-2 sm:p-3" : "max-w-7xl p-4 sm:p-6 lg:p-8")}>
+        <main className={cn("mx-auto w-full min-w-0", pathname === "/admin/email" ? "h-[calc(100dvh-5rem)] max-w-none flex-none overflow-hidden p-2 sm:p-3" : "max-w-7xl flex-1 p-4 sm:p-6 lg:p-8")}>
           {allowed ? (
             children
           ) : (

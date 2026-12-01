@@ -51,7 +51,7 @@ function lastCommand(): CapturedCommand {
 }
 let providerAttachmentDownloaded = false;
 
-mock.module(new URL("./accounts.ts", import.meta.url).href, { namedExports: { requireAccount: async () => account } });
+mock.module(new URL("./accounts.ts", import.meta.url).href, { namedExports: { requireAccount: async () => account, getAccountDocument: async (id: string) => (id === account._id ? { ...account, ownerId: "u1" } : null) } });
 mock.module(new URL("./provider-factory.ts", import.meta.url).href, { namedExports: { createProviderForAccount: async () => ({
   getMessage: async () => original,
   getAttachment: async () => { providerAttachmentDownloaded = true; return { id: "att-0", filename: "file.txt", contentType: "text/plain", size: 4, inline: false, content: Buffer.from("data") }; },

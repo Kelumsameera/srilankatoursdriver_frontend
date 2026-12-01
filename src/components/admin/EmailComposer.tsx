@@ -55,6 +55,8 @@ export function EmailComposer({ accounts, initial, onClose, onSent }: { accounts
   const [confirmSend, setConfirmSend] = useState(false);
   const [lastSaved, setLastSaved] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  /** One key per message content: a retry after a timeout reuses it so the server can dedupe; any edit starts a new message. */
+  const sendKey = useRef<string | null>(null);
   const account = accounts.find((item) => item.id === accountId) ?? accounts[0];
   const fromAddress = account?.emailAddress ?? "";
 
@@ -123,7 +125,8 @@ export function EmailComposer({ accounts, initial, onClose, onSent }: { accounts
       form.set("text", plainText);
       form.set("confirmed", "true");
       form.set("appendSignature", "true");
-      form.set("idempotencyKey", `${accountId}:${crypto.randomUUID()}`);
+      sendKey.current ??= `${accountId}:${crypto.randomUUID()}`;
+      form.set("idempotencyKey", sendKey.current);
       if (inReplyTo) form.set("inReplyTo", inReplyTo);
       if (references.length) form.set("references", JSON.stringify(references));
       if (threadId) form.set("threadId", threadId);
@@ -142,7 +145,10 @@ export function EmailComposer({ accounts, initial, onClose, onSent }: { accounts
     }
   }
 
-  const markDirty = () => setDirty(true);
+  const markDirty = () => {
+    sendKey.current = null;
+    setDirty(true);
+  };
 
   return (
     <div className={fullscreen ? "fixed inset-0 z-50 overflow-auto bg-white p-3 text-xs" : "fixed bottom-3 inset-e-3 z-50 w-[min(620px,calc(100vw-1.5rem))] text-xs"}>

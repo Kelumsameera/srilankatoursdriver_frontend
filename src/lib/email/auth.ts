@@ -17,6 +17,8 @@ export interface EmailAdmin {
   email: string;
   roleName?: string;
   permissions: string[];
+  /** Authorized workspace/organization scope for account ownership + isolation. */
+  workspaceId?: string;
 }
 
 /* ───────────── Email Module Error ───────────── */
@@ -160,6 +162,13 @@ export async function requireEmailAdmin(request: Request, permission: EmailPermi
     roleName: typeof user.roleName === "string" ? user.roleName : undefined,
 
     permissions,
+
+    workspaceId:
+      typeof (user as { workspaceId?: unknown }).workspaceId === "string"
+        ? (user as { workspaceId?: string }).workspaceId
+        : typeof (user as { organizationId?: unknown }).organizationId === "string"
+          ? (user as { organizationId?: string }).organizationId
+          : undefined,
   };
 
   const allowed = permission === "contacts:read" || permission === "contacts:update" ? hasPermission(permissions, permission) : hasEmailCapability(admin, permission);

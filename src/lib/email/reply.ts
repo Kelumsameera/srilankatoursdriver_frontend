@@ -1,5 +1,5 @@
 import "server-only";
-import { requireAccount } from "./accounts";
+import { authorizeAccountForAdmin } from "./account-access";
 import { createProviderForAccount } from "./provider-factory";
 import { sendEmail } from "./send";
 import { safeHeaderValue } from "./sanitize";
@@ -23,8 +23,9 @@ export interface ReplyCommand {
 }
 
 export async function replyToMessage(admin: EmailAdmin, command: ReplyCommand) {
-  const account = await requireAccount(command.accountId);
-  const provider = await createProviderForAccount(command.accountId);
+  const access = await authorizeAccountForAdmin(command.accountId, admin, "email:send");
+  const { account } = access;
+  const provider = await createProviderForAccount(access);
   let original: EmailMessage;
   try {
     original = await provider.getMessage({ folder: command.folder ?? "INBOX", id: command.messageId });
@@ -75,8 +76,9 @@ export interface ForwardCommand {
 }
 
 export async function forwardMessage(admin: EmailAdmin, command: ForwardCommand) {
-  const account = await requireAccount(command.accountId);
-  const provider = await createProviderForAccount(command.accountId);
+  const access = await authorizeAccountForAdmin(command.accountId, admin, "email:send");
+  const { account } = access;
+  const provider = await createProviderForAccount(access);
   let original: EmailMessage;
   const originalAttachments: SendEmailAttachment[] = [];
   try {

@@ -1,11 +1,29 @@
+import { imapFolderKind, validateFolderName } from "./folder-policy";
 import "server-only";
 import { ImapFlow } from "imapflow";
 import nodemailer from "nodemailer";
 import { simpleParser, type ParsedMail, type AddressObject } from "mailparser";
 import { buildRawMime, formatAddress, makeMessageId, safeReference } from "./mime";
 import { safeAttachmentFilename, safeContentType, safeHeaderValue, sanitizeEmailHtml, sanitizeOutgoingHtml } from "./sanitize";
-import type { EmailAddress, EmailAttachment, EmailAttachmentMeta, EmailFolder, EmailFolderKind, EmailListResult, EmailMessage, EmailProvider, SendEmailInput, SendEmailResult } from "./types";
+import type { EmailAddress, EmailAttachment, EmailAttachmentMeta, EmailFolder, EmailListResult, EmailMessage, EmailProvider, EmailProviderName, SendEmailInput, SendEmailResult } from "./types";
 import { titanConfig } from "./env";
+import { assertTlsPortPairing, pinMailDestination, safeMailLookup } from "./network-security";
+
+export interface MailServerEndpoints {
+  imapHost: string;
+  imapPort: number;
+  smtpHost: string;
+  smtpPort: number;
+  /** IMAP is implicit TLS on 993 only. */
+  imapTlsMode?: "tls";
+  smtpTlsMode?: "tls" | "starttls";
+  /** Incoming username when it differs from the email address. */
+  imapUsername?: string;
+  /** Optional separate SMTP credentials. */
+  smtpUsername?: string;
+  smtpPassword?: string;
+  useSeparateSmtpCredentials?: boolean;
+}
 
 export interface TitanAccountConfig {
   accountId: string;
@@ -13,6 +31,8 @@ export interface TitanAccountConfig {
   displayName: string;
   password: string;
   appendSent?: boolean;
+  /** Custom secure server endpoints; defaults to Titan when omitted. */
+  server?: MailServerEndpoints;
 }
 
 function normalizeAddress(value: string | undefined, name?: string): EmailAddress {
@@ -32,19 +52,6 @@ function flattenAddresses(input: AddressObject | AddressObject[] | { address?: s
   return out;
 }
 
-function folderKind(path: string, specialUse?: string): EmailFolderKind {
-  const s = `${specialUse ?? ""} ${path}`.toLowerCase();
-  if (s.includes("inbox")) return "inbox";
-  if (s.includes("sent") || s.includes("\\sent")) return "sent";
-  if (s.includes("draft")) return "drafts";
-  if (s.includes("flagged") || s.includes("starred")) return "starred";
-  if (s.includes("archive")) return "archive";
-  if (s.includes("junk") || s.includes("spam")) return "spam";
-  if (s.includes("trash") || s.includes("deleted")) return "trash";
-  if (s.includes("all")) return "all";
-  return "custom";
-}
-
 function hasAttachments(structure: unknown): boolean {
   if (!structure || typeof structure !== "object") return false;
   const node = structure as { disposition?: string; childNodes?: unknown[]; attachment?: boolean };
@@ -53,7 +60,7 @@ function hasAttachments(structure: unknown): boolean {
 }
 
 export class TitanEmailProvider implements EmailProvider {
-  readonly provider = "titan" as const;
+  readonly provider: EmailProviderName = "titan";
   readonly capabilities = {
     receiving: true,
     sending: true,
@@ -75,14 +82,21 @@ export class TitanEmailProvider implements EmailProvider {
   constructor(private readonly account: TitanAccountConfig) {}
 
   private async withImap<T>(fn: (client: ImapFlow) => Promise<T>): Promise<T> {
-    const config = titanConfig();
+    const server = this.account.server;
+    const config = server
+      ? { imapHost: server.imapHost, imapPort: server.imapPort, smtpHost: server.smtpHost, smtpPort: server.smtpPort }
+      : titanConfig();
+    assertTlsPortPairing("imap", config.imapPort, "tls");
+    // Connection-time SSRF enforcement: socket goes to a validated, pinned IP; TLS verifies the hostname.
+    const pinned = await pinMailDestination(config.imapHost);
     const client = new ImapFlow({
-      host: config.imapHost,
+      host: pinned.address,
       port: config.imapPort,
       secure: true,
-      auth: { user: this.account.emailAddress, pass: this.account.password },
+      servername: pinned.servername,
+      auth: { user: server?.imapUsername || this.account.emailAddress, pass: this.account.password },
       logger: false,
-      tls: { rejectUnauthorized: true },
+      tls: { rejectUnauthorized: true, servername: pinned.servername, lookup: safeMailLookup },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
       socketTimeout: 30_000,
@@ -129,7 +143,7 @@ export class TitanEmailProvider implements EmailProvider {
           id: path,
           name: mailbox.name,
           path,
-          kind: folderKind(path, mailbox.specialUse),
+          kind: imapFolderKind(path, mailbox.specialUse, mailbox.delimiter),
           ...(mailbox.specialUse ? { specialUse: mailbox.specialUse } : {}),
           total,
           unread,
@@ -343,13 +357,13 @@ export class TitanEmailProvider implements EmailProvider {
   }
 
   async createFolder(name: string): Promise<EmailFolder> {
-    const path = safeHeaderValue(name, 120).replace(/[\\/]/g, " ");
+    const path = validateFolderName(name);
     await this.withImap(async (client) => client.mailboxCreate(path));
     return { id: path, name: path, path, kind: "custom", total: 0, unread: 0 };
   }
 
   async renameFolder(input: { id: string; name: string }): Promise<void> {
-    const path = safeHeaderValue(input.name, 120).replace(/[\\/]/g, " ");
+    const path = validateFolderName(input.name);
     await this.withImap(async (client) => client.mailboxRename(input.id, path));
   }
 
@@ -357,20 +371,42 @@ export class TitanEmailProvider implements EmailProvider {
     await this.withImap(async (client) => client.mailboxDelete(id));
   }
 
-  async sendMail(input: SendEmailInput): Promise<SendEmailResult> {
-    const config = titanConfig();
-    const transporter = nodemailer.createTransport({
-      host: config.smtpHost,
+  /**
+   * SMTP transport with connection-time SSRF enforcement. 465 = implicit TLS, 587 = mandatory
+   * STARTTLS (requireTLS). Socket host is a pinned validated IP; servername keeps SNI + cert checks.
+   */
+  private async createSmtpTransport(auth: { user: string; pass: string }, config: { smtpHost: string; smtpPort: number }, socketTimeout: number, extra: { disableFileAccess?: boolean; disableUrlAccess?: boolean }) {
+    const smtpTlsMode = this.account.server?.smtpTlsMode ?? (config.smtpPort === 587 ? "starttls" : "tls");
+    assertTlsPortPairing("smtp", config.smtpPort, smtpTlsMode);
+    const smtpSecure = smtpTlsMode === "tls";
+    const pinned = await pinMailDestination(config.smtpHost);
+    return nodemailer.createTransport({
+      host: pinned.address,
       port: config.smtpPort,
-      secure: true,
-      auth: { user: this.account.emailAddress, pass: this.account.password },
-      tls: { rejectUnauthorized: true },
+      name: pinned.servername,
+      secure: smtpSecure,
+      requireTLS: !smtpSecure,
+      ignoreTLS: false,
+      opportunisticTLS: false,
+      auth,
+      tls: { rejectUnauthorized: true, servername: pinned.servername, lookup: safeMailLookup },
       connectionTimeout: 10_000,
       greetingTimeout: 10_000,
-      socketTimeout: 30_000,
-      disableFileAccess: true,
-      disableUrlAccess: true,
+      socketTimeout,
+      ...extra,
     });
+  }
+
+  async sendMail(input: SendEmailInput): Promise<SendEmailResult> {
+    const server = this.account.server;
+    const config = server
+      ? { smtpHost: server.smtpHost, smtpPort: server.smtpPort }
+      : titanConfig();
+    const baseUser = server?.imapUsername || this.account.emailAddress;
+    const smtpAuth = server?.useSeparateSmtpCredentials
+      ? { user: server.smtpUsername ?? baseUser, pass: server.smtpPassword ?? this.account.password }
+      : { user: server?.smtpUsername ?? baseUser, pass: this.account.password };
+    const transporter = await this.createSmtpTransport(smtpAuth, config, 30_000, { disableFileAccess: true, disableUrlAccess: true });
     const subject = safeHeaderValue(input.subject, 998);
     const messageId = input.messageId ? safeReference(input.messageId) : makeMessageId();
     const mail = {
@@ -446,23 +482,24 @@ export class TitanEmailProvider implements EmailProvider {
   async testConnection(): Promise<{ ok: boolean; message: string }> {
     try {
       await this.withImap(async (client) => client.list());
-      const config = titanConfig();
-      const transporter = nodemailer.createTransport({
-        host: config.smtpHost,
-        port: config.smtpPort,
-        secure: true,
-        auth: { user: this.account.emailAddress, pass: this.account.password },
-        tls: { rejectUnauthorized: true },
-        connectionTimeout: 10_000,
-        greetingTimeout: 10_000,
-        socketTimeout: 15_000,
-      });
-      await transporter.verify();
-      return { ok: true, message: "Titan IMAP and SMTP connection and authentication succeeded" };
     } catch {
-      return { ok: false, message: "Titan connection failed; check host, TLS, app password, third-party access and network restrictions" };
+      return { ok: false, message: "Incoming (IMAP) connection failed: check the IMAP host, that IMAP is enabled, and the password or app password" };
+    }
+    try {
+      const server = this.account.server;
+      const config = server ? { smtpHost: server.smtpHost, smtpPort: server.smtpPort } : titanConfig();
+      const baseUser = server?.imapUsername || this.account.emailAddress;
+      const smtpAuth = server?.useSeparateSmtpCredentials
+        ? { user: server.smtpUsername ?? baseUser, pass: server.smtpPassword ?? this.account.password }
+        : { user: server?.smtpUsername ?? baseUser, pass: this.account.password };
+      const transporter = await this.createSmtpTransport(smtpAuth, config, 15_000, {});
+      await transporter.verify();
+      return { ok: true, message: "IMAP and SMTP connection and authentication succeeded" };
+    } catch {
+      return { ok: false, message: "Outgoing (SMTP) connection failed: check the SMTP host, port/TLS setting and SMTP credentials" };
     }
   }
+
 
   async close(): Promise<void> {}
 }

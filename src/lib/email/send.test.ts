@@ -11,7 +11,7 @@ let failed = false;
 let completed = false;
 let auditCalled = false;
 
-mock.module(new URL("./accounts.ts", import.meta.url).href, { namedExports: { requireAccount: (id: string) => requireAccountMock(id) } });
+mock.module(new URL("./accounts.ts", import.meta.url).href, { namedExports: { requireAccount: (id: string) => requireAccountMock(id), getAccountDocument: async (id: string) => ({ ...(await requireAccountMock(id)), ownerId: "u1" }) } });
 mock.module(new URL("./provider-factory.ts", import.meta.url).href, { namedExports: { createProviderForAccount: async () => ({ sendMail: (input: unknown) => providerSend(input), close: async () => { providerClosed = true; } }) } });
 mock.module(new URL("./signatures.ts", import.meta.url).href, { namedExports: { getSignature: async () => null } });
 mock.module(new URL("./idempotency.ts", import.meta.url).href, { namedExports: { beginSendIdempotency: async () => beginResult, completeSendIdempotency: async () => { completed = true; }, failSendIdempotency: async () => { failed = true; } } });
@@ -93,4 +93,18 @@ test("attachment validation rejects empty, oversized per-file, oversized total a
   await assert.rejects(() => sendEmail(admin, command({ attachments: [{ filename: "a", contentType: "text/plain", content: Buffer.alloc(800_000) }, { filename: "b", contentType: "text/plain", content: Buffer.alloc(800_000) }, { filename: "c", contentType: "text/plain", content: Buffer.alloc(800_000) }] })), /total limit/);
   await assert.rejects(() => sendEmail(admin, command({ attachments: Array.from({ length: 11 }, (_, i) => ({ filename: `f${i}`, contentType: "text/plain", content: Buffer.from("x") })) })), /Too many attachments/);
   assert.equal(calls, 0);
+});
+
+test("retry of an in-flight or ambiguous send fails closed with 409 and never calls the provider", async () => {
+  for (const prior of [undefined, { providerAccepted: false, appendedToSent: false, sentSync: "none" as const }]) {
+    let called = false;
+    providerSend = async () => {
+      called = true;
+      return { providerAccepted: true, appendedToSent: true, sentSync: "append" as const };
+    };
+    beginResult = { state: "duplicate", ...(prior ? { result: prior } : {}) };
+    await assert.rejects(() => sendEmail(admin, command({ idempotencyKey: "ambiguous" })), (e: { status?: number; code?: string }) => e.status === 409 && e.code === "SEND_OUTCOME_UNKNOWN");
+    assert.equal(called, false);
+  }
+  beginResult = { state: "new" };
 });

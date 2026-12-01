@@ -11,9 +11,16 @@ let deleteCalled = false;
 let setRefreshCalled = false;
 let exchangeCalled = false;
 let profileEmail = "srilankatoursdriver@gmail.com";
+const upserts: { emailAddress: string; expectedAccountId?: string }[] = [];
 
 const states = {
   findOne: async () => stateRecord,
+  findOneAndDelete: async () => {
+    const record = stateRecord;
+    if (record) deleteCalled = true;
+    stateRecord = null;
+    return record;
+  },
   deleteOne: async () => { deleteCalled = true; return { acknowledged: true }; },
   insertOne: async () => ({ acknowledged: true }),
 };
@@ -42,7 +49,15 @@ mock.module(mongoUrl, {
 
 const accountsUrl = new URL("./accounts.ts", import.meta.url).href;
 mock.module(accountsUrl, {
-  namedExports: { setGmailRefreshToken: async () => { setRefreshCalled = true; }, ensureDefaultAccounts: async () => {} },
+  namedExports: {
+    upsertOAuthAccount: async (input: { emailAddress: string; credentialsEncrypted: string; expectedAccountId?: string }) => {
+      assert.ok(!input.credentialsEncrypted.includes("refresh"), "tokens must be encrypted before storage");
+      upserts.push(input);
+      setRefreshCalled = true;
+      return input.expectedAccountId ?? "new-account";
+    },
+    getAccountDocument: async (id: string) => (id === "gmail" ? { _id: "gmail", provider: "gmail", emailAddress: "srilankatoursdriver@gmail.com" } : null),
+  },
 });
 
 const auditUrl = new URL("./audit.ts", import.meta.url).href;
@@ -71,6 +86,8 @@ test("OAuth state is single-use and successful identity stores encrypted refresh
   await completeGoogleOAuth(admin, { state: "state", code: "code" });
   assert.equal(deleteCalled, true);
   assert.equal(setRefreshCalled, true);
+  // Replaying the same callback (or a concurrent duplicate) cannot reuse the consumed state.
+  await assert.rejects(() => completeGoogleOAuth(admin, { state: "state", code: "code" }), /Invalid or expired OAuth state/);
 });
 
 test("OAuth identity mismatch rejects unexpected Gmail account", async () => {
@@ -80,4 +97,22 @@ test("OAuth identity mismatch rejects unexpected Gmail account", async () => {
   await assert.rejects(() => completeGoogleOAuth(admin, { state: "state", code: "code" }), /Unexpected Gmail account/);
   assert.equal(setRefreshCalled, false);
   profileEmail = "srilankatoursdriver@gmail.com";
+});
+
+test("any verified Gmail / Workspace address can be connected as a new account (no fixed address)", async () => {
+  profileEmail = "bookings@another-business.com";
+  stateRecord = { _id: "s", state: "state", provider: "google", adminUserId: "u1", codeVerifier: "v", expiresAt: new Date(Date.now() + 60_000), createdAt: new Date() };
+  upserts.length = 0;
+  const result = await completeGoogleOAuth(admin, { state: "state", code: "code" });
+  assert.equal(result.accountId, "new-account");
+  assert.equal(upserts[0]?.emailAddress, "bookings@another-business.com");
+  assert.equal(upserts[0]?.expectedAccountId, undefined);
+  profileEmail = "srilankatoursdriver@gmail.com";
+});
+
+test("Google OAuth rejects a state issued for another workspace or for Microsoft", async () => {
+  stateRecord = { _id: "s", state: "state", provider: "microsoft", adminUserId: "u1", codeVerifier: "v", expiresAt: new Date(Date.now() + 60_000), createdAt: new Date() };
+  await assert.rejects(() => completeGoogleOAuth(admin, { state: "state", code: "code" }), /Invalid or expired OAuth state/);
+  stateRecord = { _id: "s", state: "state", adminUserId: "u1", workspaceId: "w2", codeVerifier: "v", expiresAt: new Date(Date.now() + 60_000), createdAt: new Date() };
+  await assert.rejects(() => completeGoogleOAuth(admin, { state: "state", code: "code" }), /Invalid or expired OAuth state/);
 });

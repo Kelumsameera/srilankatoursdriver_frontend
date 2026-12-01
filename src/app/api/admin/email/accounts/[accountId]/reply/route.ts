@@ -1,5 +1,5 @@
 import { readJson } from "@/lib/email/auth";
-import { emailRoute } from "@/lib/email/route-helpers";
+import { emailAccountRoute } from "@/lib/email/route-helpers";
 import { replyToMessage, type ReplyCommand } from "@/lib/email/reply";
 
 export const runtime = "nodejs";
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "email:send", async (admin) => {
+  return emailAccountRoute(request, "email:send", accountId, async (access, admin) => {
     const body = (await readJson(request)) as Omit<ReplyCommand, "accountId" | "confirmed" | "idempotencyKey"> & { confirmed?: boolean; idempotencyKey?: string };
     return replyToMessage(admin, {
       ...body,

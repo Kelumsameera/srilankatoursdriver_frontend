@@ -1,4 +1,9 @@
-export type EmailProviderName = "titan" | "gmail";
+/**
+ * Universal email provider keys. "imap" = generic standards-compatible IMAP/SMTP;
+ * "microsoft" = Microsoft OAuth (Outlook/Hotmail/Live/Microsoft 365).
+ * Extensible; no fixed account-count or provider limitation.
+ */
+export type EmailProviderName = "titan" | "gmail" | "microsoft" | "imap";
 
 export type EmailAccountStatus = "connected" | "disconnected" | "error" | "pending";
 
@@ -200,6 +205,11 @@ export interface EmailAccountPublic {
   notificationPreferences: EmailNotificationPreferences;
   sendingIdentity?: string;
   appendSent?: boolean;
+  /** Safe public metadata only (no credentials). */
+  authMethod?: string;
+  needsReauthentication?: boolean;
+  isDefault?: boolean;
+  servers?: { imapHost: string; imapPort: number; imapUsername?: string; smtpHost: string; smtpPort: number; smtpTlsMode: "tls" | "starttls"; smtpUsername?: string; separateSmtpCredentials: boolean };
   createdAt: string;
   updatedAt: string;
 }

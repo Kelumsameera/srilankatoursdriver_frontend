@@ -1,6 +1,8 @@
 import { createProviderForAccount } from "@/lib/email/provider-factory";
 import { MAX_ATTACHMENT_DOWNLOAD_BYTES } from "@/lib/email/send";
 import { noStoreHeaders, requireEmailAdmin, jsonError, EmailModuleError } from "@/lib/email/auth";
+import { authorizeAccountForAdmin } from "@/lib/email/account-access";
+import { safeAttachmentFilename } from "@/lib/email/sanitize";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -8,10 +10,11 @@ export const maxDuration = 60;
 
 export async function GET(request: Request, context: { params: Promise<{ accountId: string; messageId: string; attachmentId: string }> }) {
   try {
-    await requireEmailAdmin(request, "email:read");
+    const admin = await requireEmailAdmin(request, "email:read");
     const { accountId, messageId, attachmentId } = await context.params;
+    const access = await authorizeAccountForAdmin(accountId, admin, "email:read");
     const url = new URL(request.url);
-    const provider = await createProviderForAccount(accountId);
+    const provider = await createProviderForAccount(access);
     try {
       const attachment = await provider.getAttachment({ folder: url.searchParams.get("folder") ?? "INBOX", messageId: decodeURIComponent(messageId), attachmentId: decodeURIComponent(attachmentId) });
       if (attachment.content.length > MAX_ATTACHMENT_DOWNLOAD_BYTES) return jsonError(new EmailModuleError(413, "Attachment exceeds safe download limit", "ATTACHMENT_TOO_LARGE"));
@@ -34,5 +37,6 @@ export async function GET(request: Request, context: { params: Promise<{ account
 }
 
 function sanitizeDisposition(filename: string) {
-  return filename.replace(/["\r\n]/g, "").slice(0, 180);
+  // ASCII-only, no quotes/CR/LF/path separators: prevents header injection and traversal.
+  return safeAttachmentFilename(filename).replace(/[^\x20-\x7e]/g, "_").replace(/["\\/;]/g, "_").slice(0, 180) || "attachment";
 }

@@ -194,33 +194,23 @@ const nextConfig: NextConfig = {
   /* ───────────── API Rewrites ───────────── */
 
   /**
-   * Resolve native Next.js API routes before forwarding
-   * unmatched API requests to the Express backend.
-   *
-   * Native Next.js APIs:
-   * - /api/admin/email/*
-   * - /api/currency
-   * - /api/revalidate
-   * - /api/internal-mail
-   *
-   * Email Management APIs must never be forwarded
-   * to the Express backend.
+   * Forward Express API requests before dynamic locale/slug pages can match.
+   * Keep all native Next.js API namespaces local, including dynamic email routes.
    */
   async rewrites() {
     return {
       beforeFiles: [],
 
-      afterFiles: [],
-
-      fallback: API_PROXY_ENABLED
+      afterFiles: API_PROXY_ENABLED
         ? [
             {
-              source: "/api/:path((?!admin/email(?:/|$)).*)",
-
+              source: "/api/:path((?!(?:admin/email|currency|revalidate|internal-mail)(?:/|$)).*)",
               destination: `${SERVER_API_URL}/:path`,
             },
           ]
         : [],
+
+      fallback: [],
     };
   },
 

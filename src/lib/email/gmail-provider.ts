@@ -1,3 +1,4 @@
+import { validateFolderName } from "./folder-policy";
 import "server-only";
 import { OAuth2Client } from "google-auth-library";
 import { buildRawMime } from "./mime";
@@ -276,12 +277,12 @@ export class GmailEmailProvider implements EmailProvider {
   }
 
   async createFolder(name: string): Promise<EmailFolder> {
-    const label = await this.api<GmailLabel>("/labels", { method: "POST", body: { name, labelListVisibility: "labelShow", messageListVisibility: "show" } });
+    const label = await this.api<GmailLabel>("/labels", { method: "POST", body: { name: validateFolderName(name), labelListVisibility: "labelShow", messageListVisibility: "show" } });
     return { id: label.id, name: label.name, path: label.id, kind: "custom", total: 0, unread: 0 };
   }
 
   async renameFolder(input: { id: string; name: string }): Promise<void> {
-    await this.api(`/labels/${encodeURIComponent(input.id)}`, { method: "PATCH", body: { name: input.name } });
+    await this.api(`/labels/${encodeURIComponent(input.id)}`, { method: "PATCH", body: { name: validateFolderName(input.name) } });
   }
 
   async deleteFolder(id: string): Promise<void> {
@@ -314,7 +315,7 @@ export class GmailEmailProvider implements EmailProvider {
     try {
       const profile = await this.api<{ emailAddress?: string }>("/profile");
       if (profile.emailAddress && profile.emailAddress.toLowerCase() !== this.account.emailAddress.toLowerCase())
-        return { ok: false, message: "Connected Gmail identity does not match srilankatoursdriver@gmail.com" };
+        return { ok: false, message: "Connected Google identity does not match this account" };
       return { ok: true, message: "Gmail API connection and token refresh succeeded" };
     } catch {
       return { ok: false, message: "Gmail connection failed; check OAuth scopes, token revocation and API access" };

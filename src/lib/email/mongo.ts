@@ -64,6 +64,9 @@ export async function ensureEmailIndexes(): Promise<void> {
       emailAccounts.createIndex({ provider: 1, emailAddress: 1 }, { unique: true }),
       emailAccounts.createIndex({ emailAddress: 1 }),
       emailAccounts.createIndex({ status: 1 }),
+      // Ownership / workspace scoped listing and scheduled-sync selection.
+      emailAccounts.createIndex({ workspaceId: 1, ownerId: 1 }),
+      emailAccounts.createIndex({ status: 1, nextSyncAttemptAt: 1, lastSyncAt: 1 }),
       templates.createIndex({ accountId: 1, updatedAt: -1 }),
       templates.createIndex({ shared: 1, updatedAt: -1 }),
       signatures.createIndex({ accountId: 1 }, { unique: true }),

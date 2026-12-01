@@ -12,8 +12,8 @@ export async function GET(request: Request) {
     const code = url.searchParams.get("code") ?? "";
     if (url.searchParams.get("error")) throw new Error("Google OAuth was denied");
     if (!state || !code) throw new Error("Missing OAuth state or code");
-    await completeGoogleOAuth(admin, { state, code });
-    return Response.redirect(new URL("/admin/email/settings?connected=gmail", request.url).toString(), 302);
+    const result = await completeGoogleOAuth(admin, { state, code });
+    return Response.redirect(new URL(`/admin/email/settings?connected=gmail&accountId=${encodeURIComponent(result.accountId)}`, request.url).toString(), 302);
   } catch {
     return Response.redirect(new URL("/admin/email/settings?oauth_error=gmail", request.url).toString(), 302);
   }

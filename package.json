@@ -13,7 +13,8 @@
     "test:email:security": "tsx --conditions=react-server --experimental-test-module-mocks --test src/lib/email/**/*.test.ts scripts/*.test.ts",
     "verify:email-db": "tsx --conditions=react-server scripts/verify-email-db.ts",
     "verify:email-crypto": "tsx --conditions=react-server scripts/verify-email-crypto.ts",
-    "verify:email-config": "tsx --conditions=react-server scripts/verify-email-config.ts"
+    "verify:email-config": "tsx --conditions=react-server scripts/verify-email-config.ts",
+    "test:email:browser": "node e2e/email-workspace.browser.mjs"
   },
   "dependencies": {
     "@fontsource/playfair-display": "^5.3.0",
@@ -59,6 +60,7 @@
     "axe-core": "^4.14.0",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "playwright-core": "^1.49.1",
     "tailwindcss": "^4",
     "tsx": "^4.23.15",
     "typescript": "^5"

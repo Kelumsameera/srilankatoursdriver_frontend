@@ -1,6 +1,6 @@
 import { sendEmail, MAX_ATTACHMENT_TOTAL_BYTES, MAX_ATTACHMENT_FILES, MAX_REQUEST_BYTES, type SendEmailCommand } from "@/lib/email/send";
 import { safeContentType, safeAttachmentFilename } from "@/lib/email/sanitize";
-import { emailRoute } from "@/lib/email/route-helpers";
+import { emailAccountRoute } from "@/lib/email/route-helpers";
 import type { SendEmailAttachment } from "@/lib/email/types";
 
 export const runtime = "nodejs";
@@ -9,10 +9,7 @@ export const maxDuration = 60;
 
 export async function POST(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(
-    request,
-    "email:send",
-    async (admin) => {
+  return emailAccountRoute(request, "email:send", accountId, async (access, admin) => {
       const command = await parseSendRequest(request, accountId);
       return sendEmail(admin, command);
     },

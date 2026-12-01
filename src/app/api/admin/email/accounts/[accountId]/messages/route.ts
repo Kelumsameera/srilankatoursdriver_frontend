@@ -1,14 +1,14 @@
 import { createProviderForAccount } from "@/lib/email/provider-factory";
-import { emailRoute } from "@/lib/email/route-helpers";
+import { emailAccountRoute } from "@/lib/email/route-helpers";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, context: { params: Promise<{ accountId: string }> }) {
   const { accountId } = await context.params;
-  return emailRoute(request, "email:read", async () => {
+  return emailAccountRoute(request, "email:read", accountId, async (access) => {
     const url = new URL(request.url);
-    const provider = await createProviderForAccount(accountId);
+    const provider = await createProviderForAccount(access);
     try {
       return await provider.listMessages({
         folder: url.searchParams.get("folder") ?? "INBOX",

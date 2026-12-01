@@ -34,3 +34,14 @@ test("deleting an account scopes cleanup and does not touch provider mailbox", a
   assert.ok(lastDeleteManyFilters.every((filter) => filter.accountId === "acct1"));
   assert.ok(lastDeleteManyFilters.some((filter) => filter.accountId === "acct1"));
 });
+
+test("public account metadata never includes encrypted or decrypted credentials", async () => {
+  const pub = await accounts.toPublicAccount({
+    _id: "a1", provider: "imap", emailAddress: "a@example.com", displayName: "A", status: "connected",
+    credentialsEncrypted: "ENC-SECRET", oauthTokensEncrypted: "ENC-OAUTH",
+    smtpServer: { host: "smtp.example.com", port: 465, tlsMode: "tls", credentialsEncrypted: "ENC-SMTP" },
+    createdAt: new Date(), updatedAt: new Date(),
+  });
+  const json = JSON.stringify(pub);
+  for (const secret of ["ENC-SECRET", "ENC-OAUTH", "ENC-SMTP", "credentialsEncrypted", "password", "refreshToken"]) assert.ok(!json.includes(secret), secret);
+});

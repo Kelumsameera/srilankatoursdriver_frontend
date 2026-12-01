@@ -77,7 +77,7 @@ export function validateEmailEnvironment(options: { requireGoogle?: boolean; req
 
   // No sensitive email setting may ever be exposed to browser bundles.
   for (const name of Object.keys(env)) {
-    if (name.startsWith("NEXT_PUBLIC_") && /EMAIL|TITAN|GMAIL|GOOGLE_CLIENT|SMTP|IMAP|MONGODB|GEMINI|SMTP_PASSWORD/.test(name)) errors.push(`${name} must not use NEXT_PUBLIC_`);
+    if (name.startsWith("NEXT_PUBLIC_") && /EMAIL|TITAN|GMAIL|GOOGLE_CLIENT|MICROSOFT_CLIENT|SMTP|IMAP|MONGODB|GEMINI|SMTP_PASSWORD|CRON_SECRET/.test(name)) errors.push(`${name} must not use NEXT_PUBLIC_`);
   }
 
   if (env.TITAN_EMAIL && env.TITAN_EMAIL.toLowerCase() !== TITAN_EMAIL) errors.push("TITAN_EMAIL is inconsistent");

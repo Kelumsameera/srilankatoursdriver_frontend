@@ -25,7 +25,8 @@ export const SAFE_TEMPLATE_VARIABLES = [
 export async function listTemplates(accountId?: string): Promise<EmailTemplate[]> {
   await ensureEmailIndexes();
   const collection = await emailCollection<EmailTemplate & { _id?: string }>("email_templates");
-  const query = accountId ? { $or: [{ accountId }, { shared: true }] } : {};
+  // Unscoped requests only see unscoped/shared templates; account templates require an authorized accountId.
+  const query = accountId ? { $or: [{ accountId }, { shared: true }, { accountId: { $exists: false } }] } : { $or: [{ shared: true }, { accountId: { $exists: false } }] };
   const docs = await collection.find(query).sort({ updatedAt: -1 }).toArray();
   return docs.map((doc) => ({ ...doc, id: doc.id ?? doc._id ?? randomUUID() }));
 }
@@ -50,7 +51,7 @@ export async function createTemplate(input: Omit<EmailTemplate, "id" | "createdA
 
 export async function updateTemplate(templateId: string, accountId: string | undefined, patch: Partial<Pick<EmailTemplate, "name" | "subject" | "html" | "text" | "shared" | "category" | "variables">>): Promise<EmailTemplate | null> {
   const collection = await emailCollection<EmailTemplate>("email_templates");
-  const current = await collection.findOne({ id: templateId, ...(accountId ? { $or: [{ accountId }, { shared: true }] } : {}) });
+  const current = await collection.findOne({ id: templateId, ...ownedTemplateFilter(accountId) });
   if (!current) return null;
   const set: Record<string, unknown> = { updatedAt: new Date().toISOString() };
   if (patch.name !== undefined) set.name = safeHeaderValue(patch.name, 120);
@@ -66,7 +67,7 @@ export async function updateTemplate(templateId: string, accountId: string | und
 
 export async function deleteTemplate(templateId: string, accountId?: string): Promise<boolean> {
   const collection = await emailCollection<EmailTemplate>("email_templates");
-  const result = await collection.deleteOne({ id: templateId, ...(accountId ? { $or: [{ accountId }, { shared: true }] } : {}) });
+  const result = await collection.deleteOne({ id: templateId, ...ownedTemplateFilter(accountId) });
   return result.deletedCount > 0;
 }
 
@@ -84,4 +85,9 @@ export function applyTemplateVariables(template: Pick<EmailTemplate, "subject" |
     return escape ? escapeHtml(value) : value;
   });
   return { subject: replace(template.subject, false), html: replace(template.html, true), text: replace(template.text, false) };
+}
+
+/** Mutations only target templates owned by the (already authorized) account, or unscoped templates. */
+function ownedTemplateFilter(accountId: string | undefined): Record<string, unknown> {
+  return accountId ? { accountId } : { accountId: { $exists: false } };
 }

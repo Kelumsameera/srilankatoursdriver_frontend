@@ -1,6 +1,6 @@
 import { createProviderForAccount } from "@/lib/email/provider-factory";
 import { readJson, hasEmailCapability } from "@/lib/email/auth";
-import { emailRoute } from "@/lib/email/route-helpers";
+import { emailAccountRoute } from "@/lib/email/route-helpers";
 import { classifyEmail } from "@/lib/email/classify";
 
 export const runtime = "nodejs";
@@ -8,9 +8,9 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request, context: { params: Promise<{ accountId: string; messageId: string }> }) {
   const { accountId, messageId } = await context.params;
-  return emailRoute(request, "email:read", async () => {
+  return emailAccountRoute(request, "email:read", accountId, async (access) => {
     const url = new URL(request.url);
-    const provider = await createProviderForAccount(accountId);
+    const provider = await createProviderForAccount(access);
     try {
       const message = await provider.getMessage({ folder: url.searchParams.get("folder") ?? "INBOX", id: decodeURIComponent(messageId) });
       return { ...message, classification: classifyEmail(message) };
@@ -22,11 +22,11 @@ export async function GET(request: Request, context: { params: Promise<{ account
 
 export async function PATCH(request: Request, context: { params: Promise<{ accountId: string; messageId: string }> }) {
   const { accountId, messageId } = await context.params;
-  return emailRoute(request, "email:manage", async (admin) => {
+  return emailAccountRoute(request, "email:manage", accountId, async (access, admin) => {
     const body = (await readJson(request)) as { action?: string; folder?: string; destination?: string; read?: boolean; starred?: boolean; spam?: boolean; confirmed?: boolean };
     const folder = body.folder ?? "INBOX";
     const id = decodeURIComponent(messageId);
-    const provider = await createProviderForAccount(accountId);
+    const provider = await createProviderForAccount(access);
     try {
       switch (body.action ?? "read") {
         case "read":
