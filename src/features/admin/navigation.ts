@@ -177,6 +177,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { label: "Transfer Rates", href: "/admin/rates", perm: "settings:read" },
       { label: "Social Media", href: "/admin/social", perm: "settings:read" },
       { label: "Our Team", href: "/admin/team", perm: "settings:read" },
+      { label: "Company Registration", href: "/admin/registration", perm: "settings:read" },
     ],
   },
   {

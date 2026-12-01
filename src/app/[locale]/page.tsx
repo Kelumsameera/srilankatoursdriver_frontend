@@ -6,6 +6,7 @@ import { ChristmasOrnaments } from "@/components/site/ChristmasOrnaments";
 import { buildMetadata } from "@/lib/seo";
 import { PageRenderer, hasActiveHero } from "@/components/sections/PageRenderer";
 import { PageHero } from "@/components/ui/misc";
+import { RegistrationSection } from "@/components/sections/RegistrationSection";
 
 type Props = { params: Promise<{ locale: string }> };
 
@@ -33,6 +34,7 @@ export default async function HomePage({ params }: Props) {
       {resolveTheme(branding).snowfall && <ChristmasOrnaments />}
       {!hasHero && <PageHero title={data.page.title} subtitle={data.page.subtitle} image={data.page.heroImage} />}
       <PageRenderer sections={data.sections} settings={settings} content={data.page.content} pageTitle={data.page.title} />
+      {settings?.registration && <RegistrationSection registration={settings.registration} />}
     </>
   );
 }

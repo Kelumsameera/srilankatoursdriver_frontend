@@ -101,6 +101,8 @@ export interface SiteSettings {
   /** Accreditation / partner logos for the trust bar. */
   /** Extra social links added in Admin → Social Media (beyond the fixed networks). */
   socialLinks?: { name: string; url: string; icon?: MediaAsset | null }[];
+  /** Company registration certificate (Admin → Company Registration), shown at the bottom of the homepage. */
+  registration?: { enabled?: boolean; title?: string; text?: string; registrationNumber?: string; certificate?: MediaAsset | null };
   partners?: { name: string; url?: string; logo?: MediaAsset | null }[];
   /** "Our team" section (Admin → Our Team). */
   team?: {
