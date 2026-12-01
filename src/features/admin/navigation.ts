@@ -1,4 +1,6 @@
 import {
+  BadgeCheck,
+  Share2,
   BarChart3,
   BookOpen,
   Bot,
@@ -166,6 +168,8 @@ export const ADMIN_NAV: NavGroup[] = [
       { label: "SEO", href: "/admin/content/seo", perm: "seo:read" },
     ],
   },
+  { section: "Website", label: "Social Media", icon: Share2, href: "/admin/social", perm: "settings:read" },
+  { section: "Website", label: "Company Registration", icon: BadgeCheck, href: "/admin/registration", perm: "settings:read" },
   {
     section: "Website",
     label: "Site Settings",
@@ -175,9 +179,7 @@ export const ADMIN_NAV: NavGroup[] = [
       { label: "Branding", href: "/admin/branding", perm: "branding:read" },
       { label: "Theme", href: "/admin/theme", perm: "branding:read" },
       { label: "Transfer Rates", href: "/admin/rates", perm: "settings:read" },
-      { label: "Social Media", href: "/admin/social", perm: "settings:read" },
       { label: "Our Team", href: "/admin/team", perm: "settings:read" },
-      { label: "Company Registration", href: "/admin/registration", perm: "settings:read" },
     ],
   },
   {
