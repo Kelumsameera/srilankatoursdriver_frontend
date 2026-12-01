@@ -6,7 +6,7 @@ export default function RegistrationPage() {
   return (
     <SettingsForm
       title="Company Registration"
-      description="Company registration certificate image and text shown at the bottom of the homepage."
+      description="Company registration certificate image and text. To show it on the homepage, add a 'Company registration' section in Admin → Homepage and move it where you want."
       endpoint="/admin/site-settings"
       permission="settings:update"
       sections={[

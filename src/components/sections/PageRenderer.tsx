@@ -22,6 +22,7 @@ import { BlogSection } from "./BlogSection";
 import { FaqsSection } from "./FaqsSection";
 import { RichTextSection } from "./RichTextSection";
 import { ContactSection } from "./ContactSection";
+import { RegistrationSection } from "./RegistrationSection";
 
 // Picks the component for one CMS section type (the types the admin can add in Admin → Pages).
 // The components are called as plain functions, not as <HeroSection />, so a section with nothing to show
@@ -66,6 +67,9 @@ async function renderSection(props: SectionProps) {
       return RichTextSection(props);
     case "contact":
       return ContactSection(props);
+    case "registration":
+      // Content lives in Admin → Company Registration; the section only sets its position.
+      return props.ctx.settings?.registration ? RegistrationSection({ registration: props.ctx.settings.registration }) : null;
     default:
       // Unknown type (for example from a newer admin): show nothing
       return null;

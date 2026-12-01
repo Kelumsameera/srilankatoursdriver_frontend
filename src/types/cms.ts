@@ -435,7 +435,8 @@ export type SectionType =
   | "cta"
   | "contact"
   | "offer"
-  | "team";
+  | "team"
+  | "registration";
 
 export interface PageSection {
   _id: string;

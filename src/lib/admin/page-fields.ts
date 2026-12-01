@@ -19,6 +19,7 @@ export const SECTION_TYPES: { value: string; label: string; help: string }[] = [
   { value: "contact", label: "Contact details", help: "Phone, WhatsApp, email, address." },
   { value: "cta", label: "Call to action", help: "Banner with buttons." },
   { value: "team", label: "Team", help: "Owner, managers and staff with profile photos. The first person is shown large (e.g. the owner)." },
+  { value: "registration", label: "Company registration", help: "Registration certificate image + text. Edit the content in Admin → Company Registration." },
   { value: "offer", label: "Special offer", help: "Exclusive deal card: badge, offer title, included items, bonuses (star icon) and price." },
 ];
 export const typeLabel = (t: string) => SECTION_TYPES.find((s) => s.value === t)?.label ?? t;

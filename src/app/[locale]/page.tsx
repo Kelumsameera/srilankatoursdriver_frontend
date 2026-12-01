@@ -34,7 +34,8 @@ export default async function HomePage({ params }: Props) {
       {resolveTheme(branding).snowfall && <ChristmasOrnaments />}
       {!hasHero && <PageHero title={data.page.title} subtitle={data.page.subtitle} image={data.page.heroImage} />}
       <PageRenderer sections={data.sections} settings={settings} content={data.page.content} pageTitle={data.page.title} />
-      {settings?.registration && <RegistrationSection registration={settings.registration} />}
+      {/* Fallback until a "Company registration" section is added in Admin → Homepage */}
+      {settings?.registration && !data.sections.some((s) => s.type === "registration") && <RegistrationSection registration={settings.registration} />}
     </>
   );
 }
