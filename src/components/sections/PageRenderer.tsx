@@ -122,6 +122,8 @@ export async function PageRenderer({
   // The preview (Admin → Pages) also shows switched-off sections, faded
   const visibleSections = sections
     .filter((section) => preview || section.enabled !== false)
+    // Special offer cards are hidden on the public site for now (Home + Offers); remove this line to show them again
+    .filter((section) => preview || section.type !== "offer")
     .filter((section) => !part || (part === "hero") === (section.type === "hero"));
 
   // PAGE CONTEXT: facts some sections need about the whole page
