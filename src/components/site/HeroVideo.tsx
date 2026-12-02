@@ -50,7 +50,7 @@ export function HeroVideo({ src, className, controls = false, paused = false }: 
     />
     {controls && status !== "error" && (
       <button type="button" aria-label={t(status === "playing" ? "pauseVideo" : "playVideo")}
-        className="absolute bottom-6 end-6 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-forest-950/60 text-white hover:bg-forest-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+        className={cn("absolute bottom-6 end-6 z-20 flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-forest-950/60 text-white hover:bg-forest-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white", status === "playing" && "max-sm:hidden")}
         onClick={() => {
           const video = ref.current;
           if (!video) return;
