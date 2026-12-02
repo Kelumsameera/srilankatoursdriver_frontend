@@ -14,6 +14,7 @@ import { DateInput, Field, Honeypot, Input, Select, SuccessPanel, Textarea, appl
 import { track } from "@/lib/analytics";
 import { useValidationMessages } from "./useValidationMessages";
 import { formatPrice } from "@/lib/utils";
+import { DIAL_CODES } from "@/lib/dial-codes";
 import { groupPriceFor, maxGroupSize, tripEndDate } from "@/lib/group-price";
 import type { GroupPrice } from "@/types/cms";
 import { seasonalPrice, type SeasonalPrice } from "@/lib/seasonal-price";
@@ -74,6 +75,8 @@ export function BookingForm({ tours, excursions, vehicles, initial }: Props) {
   });
   const type = useWatch({ control, name: "type" });
   const [tourId, startDate, adults, children] = useWatch({ control, name: ["tour", "startDate", "adults", "children"] });
+  // Past days cannot be picked (local date, YYYY-MM-DD)
+  const minDate = useMemo(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }, []);
 
   // Price list: the selected tour, its other lengths (same category, also priced) and the price for this group
   const selectedTour = type === "tour" ? tours.find((x) => x.id === tourId) : undefined;
@@ -191,13 +194,21 @@ export function BookingForm({ tours, excursions, vehicles, initial }: Props) {
         <Input id="whatsapp" type="tel" autoComplete="tel" {...register("customer.whatsapp")} />
       </Field>
       <Field label={t("country")} htmlFor="country">
-        <Input id="country" autoComplete="country-name" {...register("customer.country")} />
+        <Select id="country" autoComplete="country-name" {...register("customer.country")}>
+          <option value="">{t("select")}</option>
+          {DIAL_CODES.map((d) => (
+            <option key={d.country} value={d.country}>
+              {d.country}
+            </option>
+          ))}
+          <option value="Other">Other</option>
+        </Select>
       </Field>
       <Field label={t("startDate")} htmlFor="startDate" required error={e.startDate?.message}>
-        <Controller control={control} name="startDate" render={({ field }) => <DateInput id="startDate" value={field.value} onBlur={field.onBlur} onChange={field.onChange} />} />
+        <Controller control={control} name="startDate" render={({ field }) => <DateInput id="startDate" min={minDate} value={field.value} onBlur={field.onBlur} onChange={field.onChange} />} />
       </Field>
       <Field label={t("endDate")} htmlFor="endDate" error={e.endDate?.message}>
-        <Controller control={control} name="endDate" render={({ field }) => <DateInput id="endDate" value={field.value} onBlur={field.onBlur} onChange={field.onChange} />} />
+        <Controller control={control} name="endDate" render={({ field }) => <DateInput id="endDate" min={startDate && startDate >= minDate ? startDate : minDate} value={field.value} onBlur={field.onBlur} onChange={field.onChange} />} />
       </Field>
       <Field label={t("adults")} htmlFor="adults" required error={e.adults?.message}>
         <Input id="adults" type="number" min={1} max={100} {...register("adults", { valueAsNumber: true })} />
