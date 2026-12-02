@@ -132,7 +132,7 @@ function HeroBackground({ slide, allowAutoPlay, stopped, labels, onUserPlay }: {
         <button
           type="button"
           aria-label={status === "playing" ? labels.pauseVideo : labels.playVideo}
-          className={`absolute bottom-32 inset-s-6 z-20 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-forest-950/75 px-4 py-2 text-small text-white hover:bg-forest-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inset-s-8 ${status === "playing" ? "max-sm:hidden" : ""}`}
+          className={`absolute bottom-32 inset-s-6 z-20 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-forest-950/75 px-4 py-2 text-small text-white hover:bg-forest-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inset-s-8 ${status === "playing" ? "hidden" : ""}`}
           onClick={() => {
             if (status === "playing") setManualPaused(true);
             else {
