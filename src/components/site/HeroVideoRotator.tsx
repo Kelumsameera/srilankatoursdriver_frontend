@@ -87,7 +87,7 @@ export function HeroVideoRotator({ sources, className }: { sources: string[]; cl
             type="button"
             aria-label={t(stopped ? "playSlideshow" : "pauseSlideshow")}
             onClick={() => setStopped((value) => !value)}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-forest-950/60 text-white hover:bg-forest-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
+            className="flex max-sm:hidden h-11 w-11 items-center justify-center rounded-full border border-white/50 bg-forest-950/60 text-white hover:bg-forest-950 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
           >
             {stopped ? <Play className="h-4 w-4" aria-hidden /> : <Pause className="h-4 w-4" aria-hidden />}
           </button>
