@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Image from "next/image";
-import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, Star } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Star } from "lucide-react";
 import type { HeroSlide } from "@/types/cms";
 import { cn } from "@/lib/utils";
 import { cloudinaryUrl, isOptimizable } from "@/lib/cloudinary-loader";
@@ -31,19 +31,16 @@ const subscribeVisibility = (notify: () => void) => {
 const pageVisible = () => !document.hidden;
 
 /** Active slide only; pausing retains the element and its downloaded media. */
-function HeroBackground({ slide, allowAutoPlay, stopped, labels, onUserPlay }: { slide: HeroSlide; allowAutoPlay: boolean; stopped: boolean; labels: Props["labels"]; onUserPlay: () => void }) {
+function HeroBackground({ slide, allowAutoPlay, stopped }: { slide: HeroSlide; allowAutoPlay: boolean; stopped: boolean }) {
   const sources = heroMediaSources(slide);
   const phone = useSyncExternalStore(subscribePhone, isPhone, () => false);
   const videoRef = useRef<HTMLVideoElement>(null);
   const blocked = useRef(false);
   const failed = useRef(false);
   const [status, setStatus] = useState<HeroPlaybackStatus>("idle");
-  const [requested, setRequested] = useState(false);
-  const [manualPaused, setManualPaused] = useState(false);
-  const [attempt, setAttempt] = useState(0);
   const [posterFailed, setPosterFailed] = useState(false);
-  const intent = !stopped && !manualPaused && (allowAutoPlay || requested);
-  const src = allowAutoPlay || requested ? (phone ? sources.phoneVideo : sources.video) : undefined;
+  const intent = !stopped && allowAutoPlay;
+  const src = allowAutoPlay ? (phone ? sources.phoneVideo : sources.video) : undefined;
   const desktop = posterFailed ? "/images/video-placeholder.svg" : sources.desktop || editorialImages.hero.url;
   const mobile = posterFailed ? desktop : sources.mobile || desktop;
 
@@ -80,7 +77,7 @@ function HeroBackground({ slide, allowAutoPlay, stopped, labels, onUserPlay }: {
       document.removeEventListener("visibilitychange", visibility);
       video.pause();
     };
-  }, [src, intent, attempt]);
+  }, [src, intent]);
 
   return (
     <>
@@ -128,26 +125,6 @@ function HeroBackground({ slide, allowAutoPlay, stopped, labels, onUserPlay }: {
         <div className="absolute inset-0 bg-linear-to-r from-forest-950/85 via-forest-950/45 to-transparent rtl:bg-linear-to-l" />
         <div className="absolute inset-x-0 bottom-0 h-1/3 bg-linear-to-t from-forest-950/70 to-transparent" />
       </div>
-      {sources.video && status !== "error" && (
-        <button
-          type="button"
-          aria-label={status === "playing" ? labels.pauseVideo : labels.playVideo}
-          className={`absolute bottom-32 inset-s-6 z-20 inline-flex min-h-11 items-center gap-2 rounded-full border border-white/50 bg-forest-950/75 px-4 py-2 text-small text-white hover:bg-forest-800 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white sm:inset-s-8 ${status === "playing" ? "hidden" : ""}`}
-          onClick={() => {
-            if (status === "playing") setManualPaused(true);
-            else {
-              blocked.current = false;
-              setManualPaused(false);
-              setRequested(true);
-              setAttempt((value) => value + 1);
-              onUserPlay();
-            }
-          }}
-        >
-          {status === "playing" ? <Pause aria-hidden className="h-4 w-4" /> : <Play aria-hidden className="h-4 w-4" />}
-          {status === "playing" ? labels.pauseVideo : labels.playVideo}
-        </button>
-      )}
     </>
   );
 }
@@ -159,7 +136,6 @@ function HeroBackground({ slide, allowAutoPlay, stopped, labels, onUserPlay }: {
 export function HeroSlider({ slides, pageTitle, rating, whatsapp, labels }: Props) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false); // hover / focus
-  const [stopped, setStopped] = useState(false); // pause button (WCAG 2.2.2)
   const motion = useSyncExternalStore(subscribeMotion, motionAllowed, () => false);
   const visible = useSyncExternalStore(subscribeVisibility, pageVisible, () => true);
   const count = slides.length;
@@ -169,7 +145,7 @@ export function HeroSlider({ slides, pageTitle, rating, whatsapp, labels }: Prop
     },
     [count],
   );
-  const playing = motion && !stopped && visible;
+  const playing = motion && visible;
 
   useEffect(() => {
     if (count < 2 || paused || !playing) return;
@@ -193,9 +169,7 @@ export function HeroSlider({ slides, pageTitle, rating, whatsapp, labels }: Prop
         key={`${slide._id}-${slide.video?.url ?? ""}-${slide.desktopImage?.url ?? ""}-${slide.mobileImage?.url ?? ""}`}
         slide={slide}
         allowAutoPlay={motion}
-        stopped={stopped || !visible}
-        labels={labels}
-        onUserPlay={() => setStopped(false)}
+        stopped={!visible}
       />
 
       <div className="container-page relative flex min-h-svh items-center pb-36 pt-24 sm:pb-40 sm:pt-24">
