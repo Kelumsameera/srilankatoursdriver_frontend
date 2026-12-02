@@ -1,10 +1,11 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, XCircle } from "lucide-react";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { CheckCircle2, RefreshCw, XCircle } from "lucide-react";
+import { toast } from "sonner";
 import { api, errorMessage } from "@/lib/admin/api";
 import { BACKEND_API_URL } from "@/lib/config";
-import { Card, ErrorBlock, LoadingBlock, PageHeader } from "@/components/admin/ui";
+import { Button, Card, ErrorBlock, LoadingBlock, PageHeader } from "@/components/admin/ui";
 
 type Info = Record<string, Record<string, unknown> | string>;
 
@@ -20,6 +21,15 @@ const HELP: Record<string, string> = {
 /** Integration status. Secrets are configured in backend environment variables and are never displayed. */
 export default function ApiSettingsPage() {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["integrations"], queryFn: () => api.get<Info>("/admin/system/integrations") });
+  // Skips the backend's 6 h TripAdvisor cache and clears the site's cached pages, so new reviews show now.
+  const refreshTa = useMutation({
+    mutationFn: () => api.post<{ configured: boolean; rating: number | null; numReviews: number | null; reviews: number }>("/admin/system/tripadvisor/refresh"),
+    onSuccess: ({ data: r }) =>
+      r.configured
+        ? toast.success(`TripAdvisor refreshed: ${r.rating ?? "–"}★ · ${r.numReviews ?? "–"} reviews · ${r.reviews} 5-bubble review(s) shown`)
+        : toast.error("TripAdvisor API is not configured on the backend."),
+    onError: (e) => toast.error(errorMessage(e)),
+  });
   if (isLoading) return <LoadingBlock />;
   if (error || !data) return <ErrorBlock message={errorMessage(error)} onRetry={() => refetch()} />;
   const info = data.data;
@@ -43,6 +53,12 @@ export default function ApiSettingsPage() {
                   ))}
                 </dl>
                 {HELP[key] && <p className="mt-3 text-xs text-slate-400">Env: {HELP[key]}</p>}
+                {key === "tripadvisor" && (
+                  <Button className="mt-3" size="sm" variant="outline" disabled={!ok || refreshTa.isPending} onClick={() => refreshTa.mutate()}>
+                    <RefreshCw className={refreshTa.isPending ? "h-4 w-4 animate-spin" : "h-4 w-4"} aria-hidden />
+                    Refresh TripAdvisor reviews
+                  </Button>
+                )}
               </Card>
             );
           })}
