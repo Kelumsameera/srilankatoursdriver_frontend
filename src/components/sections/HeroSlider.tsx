@@ -284,17 +284,6 @@ export function HeroSlider({ slides, pageTitle, rating, whatsapp, labels }: Prop
               ))}
             </div>
             <div className="flex gap-2">
-              {motion && (
-                <button
-                  type="button"
-                  onClick={() => setStopped((v) => !v)}
-                  aria-label={stopped ? labels.play : labels.pause}
-                  aria-pressed={stopped}
-                  className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 hover:bg-white/10"
-                >
-                  {stopped ? <Play className="h-5 w-5" /> : <Pause className="h-5 w-5" />}
-                </button>
-              )}
               <button type="button" onClick={() => go(index - 1)} aria-label={labels.previous} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-white/30 hover:bg-white/10">
                 <ChevronLeft className="h-5 w-5 rtl:rotate-180" />
               </button>
