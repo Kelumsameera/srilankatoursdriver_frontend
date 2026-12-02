@@ -14,7 +14,7 @@ import { DateInput, Field, Honeypot, Input, Select, SuccessPanel, Textarea, appl
 import { track } from "@/lib/analytics";
 import { useValidationMessages } from "./useValidationMessages";
 import { formatPrice } from "@/lib/utils";
-import { DIAL_CODES } from "@/lib/dial-codes";
+import { COUNTRIES } from "@/lib/countries";
 import { groupPriceFor, maxGroupSize, tripEndDate } from "@/lib/group-price";
 import type { GroupPrice } from "@/types/cms";
 import { seasonalPrice, type SeasonalPrice } from "@/lib/seasonal-price";
@@ -196,12 +196,11 @@ export function BookingForm({ tours, excursions, vehicles, initial }: Props) {
       <Field label={t("country")} htmlFor="country">
         <Select id="country" autoComplete="country-name" {...register("customer.country")}>
           <option value="">{t("select")}</option>
-          {DIAL_CODES.map((d) => (
-            <option key={d.country} value={d.country}>
-              {d.country}
+          {COUNTRIES.map((c) => (
+            <option key={c} value={c}>
+              {c}
             </option>
           ))}
-          <option value="Other">Other</option>
         </Select>
       </Field>
       <Field label={t("startDate")} htmlFor="startDate" required error={e.startDate?.message}>

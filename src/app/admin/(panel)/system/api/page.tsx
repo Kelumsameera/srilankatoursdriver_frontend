@@ -21,7 +21,7 @@ const HELP: Record<string, string> = {
 /** Integration status. Secrets are configured in backend environment variables and are never displayed. */
 export default function ApiSettingsPage() {
   const { data, isLoading, error, refetch } = useQuery({ queryKey: ["integrations"], queryFn: () => api.get<Info>("/admin/system/integrations") });
-  // Skips the backend's 6 h TripAdvisor cache and clears the site's cached pages, so new reviews show now.
+  // Skips the backend's 3-day TripAdvisor cache and clears the site's cached pages, so new reviews show now.
   const refreshTa = useMutation({
     mutationFn: () => api.post<{ configured: boolean; rating: number | null; numReviews: number | null; reviews: number }>("/admin/system/tripadvisor/refresh"),
     onSuccess: ({ data: r }) =>
