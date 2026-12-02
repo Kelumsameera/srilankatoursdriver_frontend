@@ -26,9 +26,12 @@ const ORNAMENTS: Ornament[] = [
 export function ChristmasOrnaments() {
   return (
     <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-50 h-[260px] overflow-hidden">
-      {ORNAMENTS.map((o, i) => (
-        <Ball key={i} index={i} {...o} />
-      ))}
+      {/* Phones: lifted so the balls hang above the hero text instead of over it (ribbons clipped at the top). */}
+      <div className="absolute inset-0 max-md:-translate-y-14">
+        {ORNAMENTS.map((o, i) => (
+          <Ball key={i} index={i} {...o} />
+        ))}
+      </div>
     </div>
   );
 }
