@@ -27,7 +27,7 @@ const isDev = process.env.NODE_ENV === "development";
 const contentSecurityPolicy = [
   "default-src 'self'",
 
-  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://accounts.google.com/gsi/client https://www.jscache.com https://www.tripadvisor.com https://static.tacdn.com`,
+  `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""} https://accounts.google.com/gsi/client https://www.googletagmanager.com https://www.jscache.com https://www.tripadvisor.com https://static.tacdn.com`,
 
   "style-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/style https://fonts.googleapis.com https://static.tacdn.com",
 
@@ -37,7 +37,7 @@ const contentSecurityPolicy = [
 
   "font-src 'self' data: https://fonts.gstatic.com",
 
-  `connect-src 'self' ${apiOrigin} https://accounts.google.com/gsi/`,
+  `connect-src 'self' ${apiOrigin} https://accounts.google.com/gsi/ https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com`,
 
   "frame-src https://www.youtube-nocookie.com https://www.youtube.com https://www.instagram.com https://www.tiktok.com https://www.google.com https://maps.google.com https://www.openstreetmap.org https://accounts.google.com/gsi/",
 

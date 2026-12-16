@@ -12,19 +12,21 @@ export function TrackView({ event, itemId }: { event: Extract<AnalyticsEvent, "v
 }
 
 /**
- * One delegated listener for every WhatsApp link on the site (CMS buttons, floating button, footer …),
- * so each click is counted exactly once without wiring every link.
+ * One delegated listener for every WhatsApp and phone (tel:) link on the site (CMS buttons, floating
+ * button, footer …), so each click is counted exactly once without wiring every link.
  */
-export function WhatsAppClickTracker() {
+export function LinkClickTracker() {
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
       const link = (e.target as Element | null)?.closest?.("a[href]");
       const href = link?.getAttribute("href") ?? "";
-      if (!/^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(href)) return;
+      const isWhatsApp = /^https:\/\/(wa\.me|api\.whatsapp\.com)\//i.test(href);
+      const isPhone = /^tel:/i.test(href);
+      if (!isWhatsApp && !isPhone) return;
       const location =
         link?.closest("[data-section]")?.getAttribute("data-section") ??
         (link?.closest("footer") ? "footer" : link?.closest("header") ? "header" : link?.getAttribute("data-testid") === "whatsapp-float" ? "float" : "page");
-      track("whatsapp_click", { location });
+      track(isWhatsApp ? "whatsapp_click" : "phone_click", { location });
     };
     document.addEventListener("click", onClick, { capture: true });
     return () => document.removeEventListener("click", onClick, { capture: true });

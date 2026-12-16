@@ -15,7 +15,8 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { WhatsAppFloat } from "@/components/site/WhatsAppFloat";
 import { TrustBar } from "@/components/site/TrustBar";
 import { CurrencyConverter } from "@/components/site/CurrencyConverter";
-import { WhatsAppClickTracker } from "@/components/site/Analytics";
+import { LinkClickTracker } from "@/components/site/Analytics";
+import { GoogleAnalytics } from "@/components/site/GoogleAnalytics";
 import { Logo } from "@/components/site/Logo";
 import { CustomerAuthProvider } from "@/lib/customer/auth";
 import { PageViewTracker } from "@/components/site/PageViewTracker";
@@ -156,7 +157,8 @@ export default async function LocaleLayout({ children, params }: Props) {
             {settingsRes && <SiteFooter festive={theme.snowfall} settings={settings} branding={branding} tours={footerTours?.items ?? []} destinations={footerDestinations?.items ?? []} />}
             <CurrencyConverter siteCurrency={settings.currency} />
             <WhatsAppFloat phone={settings.whatsapp} message={settings.whatsappMessage} />
-            <WhatsAppClickTracker />
+            <LinkClickTracker />
+            <GoogleAnalytics />
             <ScrollProgress />
             <DepthScroll />
             {theme.snowfall && <Snowfall />}

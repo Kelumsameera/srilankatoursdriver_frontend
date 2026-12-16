@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Loader2 } from "lucide-react";
 import { clean, contactSchema, type ContactValues } from "@/validations/public";
 import { submitPublic } from "@/lib/api/public-client";
+import { track } from "@/lib/analytics";
 import { buttonClass } from "@/components/ui/Button";
 import { Field, Honeypot, Input, SuccessPanel, Textarea, applyServerErrors, failureKey, useSubmitLock } from "./fields";
 import { useValidationMessages } from "./useValidationMessages";
@@ -31,7 +32,10 @@ export function ContactForm() {
   const onSubmit = lock(handleSubmit(async (values) => {
     setFailure(null);
     const res = await submitPublic("/contact", clean({ ...values, locale }));
-    if (res.ok) setSent(true);
+    if (res.ok) {
+      track("contact_success", { form: "contact" });
+      setSent(true);
+    }
     else {
       applyServerErrors(res.errors, setError as never);
       setFailure(tb(failureKey(res)));
