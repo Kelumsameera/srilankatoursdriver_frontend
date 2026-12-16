@@ -15,6 +15,7 @@ import { track } from "@/lib/analytics";
 import { useValidationMessages } from "./useValidationMessages";
 import { formatPrice } from "@/lib/utils";
 import { COUNTRIES } from "@/lib/countries";
+import { DIAL_CODES } from "@/lib/dial-codes";
 import { groupPriceFor, maxGroupSize, tripEndDate } from "@/lib/group-price";
 import type { GroupPrice } from "@/types/cms";
 import { seasonalPrice, type SeasonalPrice } from "@/lib/seasonal-price";
@@ -45,6 +46,9 @@ export function BookingForm({ tours, excursions, vehicles, initial }: Props) {
   const tc = useTranslations("common");
   const locale = useLocale();
   const ta = useTranslations("account");
+  const tt = useTranslations("tailorMade");
+  // WhatsApp country (for its dial code); joined in front of the number on submit, like the tailor-made form
+  const [whatsappCountry, setWhatsappCountry] = useState("United States");
   const { customer } = useCustomerAuth();
   const messages = useValidationMessages();
   const schema = useMemo(() => bookingSchema(messages), [messages]);
@@ -113,7 +117,10 @@ export function BookingForm({ tours, excursions, vehicles, initial }: Props) {
     setFailure(null);
     // Only the ages of the children still counted (the form keeps entries when the number goes down)
     const ages = (values.childrenAges ?? []).slice(0, Math.min(values.children ?? 0, MAX_CHILD_AGES));
-    const payload = clean({ ...values, childrenAges: ages.length ? ages : undefined, locale });
+    const dial = DIAL_CODES.find((d) => d.country === whatsappCountry)?.code ?? "";
+    const whatsapp = values.customer.whatsapp?.trim();
+    const customer = { ...values.customer, whatsapp: whatsapp ? (whatsapp.startsWith("+") ? whatsapp : `${dial} ${whatsapp}`) : whatsapp };
+    const payload = clean({ ...values, customer, childrenAges: ages.length ? ages : undefined, locale });
     for (const k of ["tour", "excursion", "vehicle"] as const) if (k !== values.type) delete payload[k];
     track("submit_trip_inquiry", { form: "booking" });
     const res = await submitPublic<{ reference: string }>("/bookings", payload);
@@ -191,7 +198,16 @@ export function BookingForm({ tours, excursions, vehicles, initial }: Props) {
         <Input id="email" type="email" autoComplete="email" aria-invalid={!!e.customer?.email} {...register("customer.email")} />
       </Field>
       <Field label={t("whatsapp")} htmlFor="whatsapp" error={e.customer?.whatsapp?.message}>
-        <Input id="whatsapp" type="tel" autoComplete="tel" {...register("customer.whatsapp")} />
+        <div className="flex gap-2">
+          <Select aria-label={tt("countryCode")} className="max-w-36 shrink-0 sm:max-w-52" value={whatsappCountry} onChange={(ev) => setWhatsappCountry(ev.target.value)}>
+            {DIAL_CODES.map((d) => (
+              <option key={d.country} value={d.country}>
+                {d.code} {d.country}
+              </option>
+            ))}
+          </Select>
+          <Input id="whatsapp" type="tel" autoComplete="tel-national" className="min-w-0 flex-1" {...register("customer.whatsapp")} />
+        </div>
       </Field>
       <Field label={t("country")} htmlFor="country">
         <Select id="country" autoComplete="country-name" {...register("customer.country")}>
