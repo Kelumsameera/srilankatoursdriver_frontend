@@ -1,6 +1,6 @@
 import "server-only";
 
-export const PRODUCTION_DOMAIN = "www.srilankabesttourdriverandguide.com";
+export const PRODUCTION_DOMAIN = "www.srilankatoursdriver.com";
 export const PRODUCTION_ORIGIN = `https://${PRODUCTION_DOMAIN}`;
 export const DEFAULT_GOOGLE_REDIRECT_URI = `${PRODUCTION_ORIGIN}/api/admin/email/oauth/google/callback`;
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 process.env.GOOGLE_CLIENT_ID = "test-client";
 process.env.GOOGLE_CLIENT_SECRET = "test-secret";
-process.env.GOOGLE_REDIRECT_URI = "https://www.srilankabesttourdriverandguide.com/api/admin/email/oauth/google/callback";
+process.env.GOOGLE_REDIRECT_URI = "https://www.srilankatoursdriver.com/api/admin/email/oauth/google/callback";
 
 class FakeOAuth2Client {
   constructor() {}

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 
 process.env.GOOGLE_CLIENT_ID = "test-client";
 process.env.GOOGLE_CLIENT_SECRET = "test-secret";
-process.env.GOOGLE_REDIRECT_URI = "https://www.srilankabesttourdriverandguide.com/api/admin/email/oauth/google/callback";
+process.env.GOOGLE_REDIRECT_URI = "https://www.srilankatoursdriver.com/api/admin/email/oauth/google/callback";
 process.env.EMAIL_ENCRYPTION_KEY = "test-encryption-key-test-encryption-key";
 
 let stateRecord: unknown = null;

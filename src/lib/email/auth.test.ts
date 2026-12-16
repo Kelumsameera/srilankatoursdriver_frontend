@@ -37,7 +37,7 @@ test("authentication and authorization are server-side and not weakened", async 
     };
 
     const request = new Request(
-      "https://www.srilankabesttourdriverandguide.com/api/admin/email/accounts",
+      "https://www.srilankatoursdriver.com/api/admin/email/accounts",
       { headers: { cookie: "sltd_at=token" } },
     );
     const admin = await requireEmailAdmin(request, "email:read");

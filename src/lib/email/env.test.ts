@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { validateEmailEnvironment, DEFAULT_GOOGLE_REDIRECT_URI, PRODUCTION_DOMAIN } from "./env";
 
 test("actual production domain and exact Google OAuth callback", () => {
-  assert.equal(PRODUCTION_DOMAIN, "www.srilankabesttourdriverandguide.com");
-  assert.equal(DEFAULT_GOOGLE_REDIRECT_URI, "https://www.srilankabesttourdriverandguide.com/api/admin/email/oauth/google/callback");
+  assert.equal(PRODUCTION_DOMAIN, "www.srilankatoursdriver.com");
+  assert.equal(DEFAULT_GOOGLE_REDIRECT_URI, "https://www.srilankatoursdriver.com/api/admin/email/oauth/google/callback");
 });
 
 test("environment validation reports missing secrets without values and validates AI compliance", () => {

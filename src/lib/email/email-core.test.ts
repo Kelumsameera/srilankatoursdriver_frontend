@@ -124,11 +124,11 @@ test("explicitly authorized administrators via environment allowlist", () => {
 });
 
 test("CSRF protection", () => {
-  const base = { method: "POST", url: "https://www.srilankabesttourdriverandguide.com/api/admin/email/accounts", headers: new Headers({ origin: "https://www.srilankabesttourdriverandguide.com", host: "www.srilankabesttourdriverandguide.com", "x-requested-with": "sltd-admin-email", "sec-fetch-site": "same-origin" }) } as Request;
+  const base = { method: "POST", url: "https://www.srilankatoursdriver.com/api/admin/email/accounts", headers: new Headers({ origin: "https://www.srilankatoursdriver.com", host: "www.srilankatoursdriver.com", "x-requested-with": "sltd-admin-email", "sec-fetch-site": "same-origin" }) } as Request;
   assert.doesNotThrow(() => assertEmailCsrf(base));
   assert.throws(() => assertEmailCsrf({ ...base, headers: new Headers() } as Request), EmailModuleError);
-  assert.throws(() => assertEmailCsrf({ ...base, headers: new Headers({ origin: "https://evil.example", host: "www.srilankabesttourdriverandguide.com", "x-requested-with": "x" }) } as Request), EmailModuleError);
-  assert.throws(() => assertEmailCsrf({ ...base, headers: new Headers({ host: "www.srilankabesttourdriverandguide.com", "x-requested-with": "x", "sec-fetch-site": "cross-site" }) } as Request), EmailModuleError);
+  assert.throws(() => assertEmailCsrf({ ...base, headers: new Headers({ origin: "https://evil.example", host: "www.srilankatoursdriver.com", "x-requested-with": "x" }) } as Request), EmailModuleError);
+  assert.throws(() => assertEmailCsrf({ ...base, headers: new Headers({ host: "www.srilankatoursdriver.com", "x-requested-with": "x", "sec-fetch-site": "cross-site" }) } as Request), EmailModuleError);
 });
 
 test("safe template variables are allow-listed and escaped", () => {
