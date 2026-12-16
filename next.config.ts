@@ -83,6 +83,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Self-contained server bundle for hosts without a working `next build` (Hostinger).
+  output: "standalone",
 
   devIndicators: {
     position: "bottom-right",
