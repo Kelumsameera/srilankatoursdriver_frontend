@@ -22,7 +22,7 @@ import { DIAL_CODES } from "@/lib/dial-codes";
 import { cn } from "@/lib/utils";
 import { buttonClass } from "@/components/ui/Button";
 import { DateInput, Field, Honeypot, Input, Select, SuccessPanel, Textarea, applyServerErrors, failureKey, failureType, useSubmitLock } from "./fields";
-import { track } from "@/lib/analytics";
+import { track, trackBookingInquiry } from "@/lib/analytics";
 import { useValidationMessages } from "./useValidationMessages";
 
 const STEPS = ["trip", "holiday", "stay", "dates", "requirements", "contact"] as const;
@@ -156,7 +156,7 @@ export function TailorMadeForm() {
         track("submit_trip_inquiry", { form: "tailor_made" });
         const res = await submitPublic<{ reference: string }>("/tailor-made-enquiries", payload);
         if (res.ok && res.data) {
-          track("trip_inquiry_success", { form: "tailor_made" });
+          trackBookingInquiry("tailor_made", res.data.reference);
           setReference(res.data.reference);
         } else {
           const errs = res.errors.map((er) => ({ ...er, path: SERVER_PATHS[er.path] ?? er.path }));

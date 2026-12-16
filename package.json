@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "check:translations": "node scripts/check-translations.mjs",
     "lint": "eslint .",
+    "test:analytics": "tsx --test src/lib/analytics.test.ts",
     "test:email": "tsx --conditions=react-server --experimental-test-module-mocks --test src/lib/email/**/*.test.ts",
     "test:email:security": "tsx --conditions=react-server --experimental-test-module-mocks --test src/lib/email/**/*.test.ts scripts/*.test.ts",
     "verify:email-db": "tsx --conditions=react-server scripts/verify-email-db.ts",

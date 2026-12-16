@@ -11,7 +11,7 @@ import { useCustomerAuth } from "@/lib/customer/auth";
 import { Link } from "@/i18n/navigation";
 import { buttonClass } from "@/components/ui/Button";
 import { DateInput, Field, Honeypot, Input, Select, SuccessPanel, Textarea, applyServerErrors, failureKey, failureType, useSubmitLock } from "./fields";
-import { track } from "@/lib/analytics";
+import { track, trackBookingInquiry } from "@/lib/analytics";
 import { useValidationMessages } from "./useValidationMessages";
 import { formatPrice } from "@/lib/utils";
 import { COUNTRIES } from "@/lib/countries";
@@ -125,7 +125,7 @@ export function BookingForm({ tours, excursions, vehicles, initial }: Props) {
     track("submit_trip_inquiry", { form: "booking" });
     const res = await submitPublic<{ reference: string }>("/bookings", payload);
     if (res.ok && res.data) {
-      track("trip_inquiry_success", { form: "booking" });
+      trackBookingInquiry("booking", res.data.reference);
       setReference(res.data.reference);
       window.scrollTo({ top: 0, behavior: "smooth" });
     } else {
